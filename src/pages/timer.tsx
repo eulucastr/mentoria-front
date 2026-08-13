@@ -7,10 +7,10 @@ import { useTimer } from 'react-timer-hook';
 import { getExpiryTimestamp } from '@/utils/getExpiryTimestamp';
 
 const TIMER_SETTINGS = {
-  focus: 30,
-  shortBreak: 5,
-  longBreak: 15,
-  cycles: 4,
+  focus: 60,
+  shortBreak: 15,
+  longBreak: 30,
+  cycles: 3,
   autoStartFocus: false,
   autoStartBreaks: false,
 };
