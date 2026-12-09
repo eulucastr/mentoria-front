@@ -1,0 +1,55 @@
+import { Link } from 'react-router-dom';
+import { Maximize2, Pause, Play, RotateCcw } from 'lucide-react';
+import { Button } from '@/components/atoms/button';
+import { Card, CardAction, CardContent, CardDescription, CardHeader } from '@/components/atoms/card';
+import { CycleIndicator } from '@/components/molecules/cycle-indicator';
+import { StudySubjectPicker } from '@/components/molecules/study-subject-picker';
+import { useTimerContext } from '@/contexts/timer-context';
+import { cn } from '@/lib/utils';
+import { formatTime } from '@/utils/formatTime';
+
+/** Smaller version of the timer page, with the same controls. */
+export function DashboardTimer() {
+  const { mode, totalSeconds, isRunning, toggleTimer, resetTimer } = useTimerContext();
+  const isFocus = mode === 'focus';
+  const buttonClass = cn(
+    'size-11 rounded-full transition-all duration-300',
+    isFocus ? 'bg-sky-200/15 text-foreground hover:bg-sky-200/20' : 'bg-sky-200/20 text-white hover:bg-sky-200/25',
+  );
+
+  return (
+    <Card
+      className={cn(
+        'relative transition-colors duration-300',
+        !isFocus && 'bg-radial from-sky-700/20 to-primary/10 dark:from-sky-500/20 dark:to-primary/10',
+      )}
+    >
+      <CardHeader>
+        <CardDescription>Timer</CardDescription>
+        <CardAction>
+          <Button size="icon-sm" variant="ghost" title="Abrir timer completo" render={<Link to="/" />}>
+            <Maximize2 />
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col items-center gap-4">
+        <div className="text-lg tracking-wide">{isFocus ? 'Foco' : 'Pausa'}</div>
+        <div className="text-5xl tracking-wide tabular-nums">{formatTime(totalSeconds)}</div>
+        <CycleIndicator compact />
+        <div className="flex items-center gap-3">
+          <Button
+            onClick={toggleTimer}
+            className={buttonClass}
+            title={isRunning ? 'Pausar Temporizador' : 'Iniciar Temporizador'}
+          >
+            {isRunning ? <Pause className="size-5" /> : <Play className="size-5" />}
+          </Button>
+          <Button onClick={resetTimer} className={buttonClass} title="Reiniciar Temporizador">
+            <RotateCcw className="size-5" />
+          </Button>
+        </div>
+        <StudySubjectPicker />
+      </CardContent>
+    </Card>
+  );
+}

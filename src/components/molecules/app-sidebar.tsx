@@ -12,7 +12,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/atoms/sidebar"
-import { LayoutDashboardIcon, ChartBarIcon, Settings2Icon, CircleHelpIcon, SearchIcon, CalendarIcon, LibraryBigIcon, } from "lucide-react"
+import { LayoutDashboardIcon, ChartBarIcon, Settings2Icon, CircleHelpIcon, SearchIcon, CalendarIcon, LibraryBigIcon, BookOpenIcon, } from "lucide-react"
 import Logo from '@/assets/logo.svg?react'
 
 const data = {
@@ -31,16 +31,24 @@ const data = {
       ),
     },
     {
-      title: "Meus concursos",
-      url: "#",
+      title: "Concursos",
+      url: "/concursos",
       icon: (
         <LibraryBigIcon
         />
       ),
     },
     {
+      title: "Disciplinas",
+      url: "/disciplinas",
+      icon: (
+        <BookOpenIcon
+        />
+      ),
+    },
+    {
       title: "Estatísticas",
-      url: "#",
+      url: "/estatisticas",
       icon: (
         <ChartBarIcon
         />

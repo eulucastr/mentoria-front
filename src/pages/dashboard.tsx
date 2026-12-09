@@ -1,21 +1,196 @@
-import { ChartAreaInteractive } from "@/components/molecules/chart-area-interactive";
-import { DataTable } from "@/components/molecules/data-table";
-import { SectionCards } from "@/components/molecules/section-cards";
-import data from "./dashboard.data.json"
+import { Link } from 'react-router-dom';
+import { CalendarDays, Clock, Plus } from 'lucide-react';
+import { Badge } from '@/components/atoms/badge';
+import { Button } from '@/components/atoms/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
+import { DashboardTimer } from '@/components/molecules/dashboard-timer';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/atoms/select';
+import { useSessions } from '@/lib/sessions';
+import { examProgress, studySeconds } from '@/lib/study-stats';
+import { setCurrentExam, sortByName, useStudyData } from '@/lib/study-store';
+import { formatDateOnly } from '@/utils/formatDate';
+import { formatHoursMinutes } from '@/utils/formatDuration';
+
+/** Whole days from today until a YYYY-MM-DD date (negative when it has passed). */
+const daysUntil = (date: string) => {
+  const [year, month, day] = date.split('-').map(Number);
+  const today = new Date();
+  const target = new Date(year, month - 1, day);
+  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((target.getTime() - todayStart.getTime()) / (24 * 60 * 60 * 1000));
+};
+
+const daysUntilLabel = (days: number) => {
+  if (days > 1) return `faltam ${days} dias`;
+  if (days === 1) return 'amanhã';
+  if (days === 0) return 'hoje';
+  return 'prova realizada';
+};
+
+function ProgressBar({ percent, className = 'h-2' }: { percent: number; className?: string }) {
+  return (
+    <div className={`w-full overflow-hidden rounded-full bg-muted ${className}`}>
+      <div className="h-full rounded-full bg-sky-500 transition-[width]" style={{ width: `${percent}%` }} />
+    </div>
+  );
+}
+
+function StatCard({ label, seconds, hint }: { label: string; seconds: number; hint: string }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardDescription className="flex items-center gap-1.5">
+          <Clock className="size-3.5" /> {label}
+        </CardDescription>
+        <CardTitle className="text-3xl font-semibold tabular-nums">{formatHoursMinutes(seconds)}</CardTitle>
+      </CardHeader>
+      <CardContent className="text-muted-foreground">{hint}</CardContent>
+    </Card>
+  );
+}
 
 export function DashboardPage() {
+  const data = useStudyData();
+  const sessions = useSessions();
+
+  const exams = sortByName(data.exams);
+  const currentExam = data.exams.find((e) => e.id === data.currentExamId);
+
+  if (exams.length === 0) {
+    return (
+      <div className="flex flex-col items-start gap-4 p-4 lg:p-6">
+        <h2 className="text-xl font-medium">Bem-vindo ao Mentoria</h2>
+        <p className="text-sm text-muted-foreground">
+          Cadastre um concurso para acompanhar seu tempo de estudo e seu progresso aqui.
+        </p>
+        <Button render={<Link to="/concursos" />}>
+          <Plus /> Cadastrar concurso
+        </Button>
+      </div>
+    );
+  }
+
+  // With an exam selected every number is about that exam; otherwise about all study.
+  const scope = { examId: currentExam ? currentExam.id : undefined };
+  const scopeHint = currentExam ? 'Neste concurso' : 'Em todos os estudos';
+  const progress = currentExam ? examProgress(data, currentExam.id) : null;
+  const examItems = [
+    { label: 'Nenhum', value: null },
+    ...exams.map((exam) => ({ label: exam.name, value: exam.id })),
+  ];
 
   return (
-    <div className="p-8 text-white">
-      <div className="flex flex-1 flex-col">
-        <div className="@container/main flex flex-1 flex-col gap-2">
-          <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-            <SectionCards />
-            <div className="px-4 lg:px-6">
-              <ChartAreaInteractive />
-            </div>
-            <DataTable data={data} />
+    <div className="flex flex-col gap-6 p-4 lg:p-6">
+      {/* Current exam */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-medium text-muted-foreground uppercase">Concurso atual</span>
+          <Select
+            items={examItems}
+            value={currentExam?.id ?? null}
+            onValueChange={(id) => setCurrentExam(id)}
+          >
+            <SelectTrigger className="w-80 max-w-full **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate">
+              <SelectValue placeholder="Selecione um concurso" />
+            </SelectTrigger>
+            <SelectContent>
+              {examItems.map((item) => (
+                <SelectItem key={item.value ?? 'none'} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {currentExam && (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            {currentExam.board && <Badge variant="secondary">{currentExam.board}</Badge>}
+            {currentExam.examDate && (
+              <span className="flex items-center gap-1">
+                <CalendarDays className="size-3.5" /> {formatDateOnly(currentExam.examDate)} ·{' '}
+                {daysUntilLabel(daysUntil(currentExam.examDate))}
+              </span>
+            )}
+            <Link
+              to={`/concursos/${currentExam.id}`}
+              className="underline underline-offset-4 hover:text-foreground"
+            >
+              Ver concurso
+            </Link>
           </div>
+        )}
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* Study time */}
+          <div className="grid gap-4 sm:grid-cols-3">
+            <StatCard label="Tempo total" seconds={studySeconds(sessions, scope)} hint={scopeHint} />
+            <StatCard
+              label="Últimos 7 dias"
+              seconds={studySeconds(sessions, { ...scope, lastDays: 7 })}
+              hint={scopeHint}
+            />
+            <StatCard
+              label="Últimos 30 dias"
+              seconds={studySeconds(sessions, { ...scope, lastDays: 30 })}
+              hint={scopeHint}
+            />
+          </div>
+
+          {/* Progress */}
+          <Card>
+            <CardHeader>
+              <CardDescription>Progresso no concurso</CardDescription>
+              {progress ? (
+                <CardTitle className="text-3xl font-semibold tabular-nums">{progress.percent}%</CardTitle>
+              ) : (
+                <CardTitle className="text-base font-normal text-muted-foreground">
+                  Selecione um concurso para ver o progresso.
+                </CardTitle>
+              )}
+            </CardHeader>
+
+            {progress && (
+              <CardContent className="flex flex-col gap-6">
+                <div className="flex flex-col gap-2">
+                  <ProgressBar percent={progress.percent} />
+                  <span className="text-muted-foreground">
+                    {progress.studied} de {progress.total} tópicos estudados
+                  </span>
+                </div>
+
+                {progress.disciplines.length === 0 ? (
+                  <p className="text-muted-foreground">
+                    Este concurso ainda não tem disciplinas.{' '}
+                    <Link to={`/concursos/${currentExam!.id}`} className="underline underline-offset-4">
+                      Adicionar disciplinas
+                    </Link>
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {progress.disciplines.map(({ discipline, studied, total }) => (
+                      <li
+                        key={discipline.id}
+                        className="grid grid-cols-[minmax(0,12rem)_1fr_auto] items-center gap-3"
+                      >
+                        <span className="truncate">{discipline.name}</span>
+                        <ProgressBar percent={total ? (studied / total) * 100 : 0} className="h-1.5" />
+                        <span className="text-muted-foreground tabular-nums">
+                          {total ? `${studied}/${total}` : 'sem tópicos'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            )}
+          </Card>
+        </div>
+
+        <div className="lg:sticky lg:top-4 lg:order-last order-first">
+          <DashboardTimer />
         </div>
       </div>
     </div>

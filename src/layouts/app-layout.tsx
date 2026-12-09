@@ -2,9 +2,11 @@ import { Outlet } from 'react-router-dom';
 import { AppSidebar } from '@/components/molecules/app-sidebar';
 import { SidebarInset, SidebarProvider } from '@/components/atoms/sidebar';
 import { SiteHeader } from '@/components/molecules/site-header';
+import { TimerProvider } from '@/contexts/timer-context';
 
 export function AppLayout() {
   return (
+    <TimerProvider>
     <div className="flex h-full w-full overflow-hidden bg-background text-foreground">
       <SidebarProvider
         style={
@@ -21,5 +23,6 @@ export function AppLayout() {
         </SidebarInset>
     </SidebarProvider>
     </div>
+    </TimerProvider>
   );
 }
