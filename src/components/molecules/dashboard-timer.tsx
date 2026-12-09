@@ -4,13 +4,14 @@ import { Button } from '@/components/atoms/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader } from '@/components/atoms/card';
 import { CycleIndicator } from '@/components/molecules/cycle-indicator';
 import { StudySubjectPicker } from '@/components/molecules/study-subject-picker';
+import { TimerSettingsButton } from '@/components/molecules/timer-settings-sheet';
 import { useTimerContext } from '@/contexts/timer-context';
 import { cn } from '@/lib/utils';
 import { formatTime } from '@/utils/formatTime';
 
 /** Smaller version of the timer page, with the same controls. */
 export function DashboardTimer() {
-  const { mode, totalSeconds, isRunning, toggleTimer, resetTimer } = useTimerContext();
+  const { mode, label, totalSeconds, isRunning, toggleTimer, resetTimer } = useTimerContext();
   const isFocus = mode === 'focus';
   const buttonClass = cn(
     'size-11 rounded-full transition-all duration-300',
@@ -26,14 +27,15 @@ export function DashboardTimer() {
     >
       <CardHeader>
         <CardDescription>Timer</CardDescription>
-        <CardAction>
+        <CardAction className="flex items-center gap-1">
+          <TimerSettingsButton />
           <Button size="icon-sm" variant="ghost" title="Abrir timer completo" render={<Link to="/" />}>
             <Maximize2 />
           </Button>
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
-        <div className="text-lg tracking-wide">{isFocus ? 'Foco' : 'Pausa'}</div>
+        <div className="text-lg tracking-wide">{label}</div>
         <div className="text-5xl tracking-wide tabular-nums">{formatTime(totalSeconds)}</div>
         <CycleIndicator compact />
         <div className="flex items-center gap-3">

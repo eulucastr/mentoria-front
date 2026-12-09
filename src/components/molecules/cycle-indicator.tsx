@@ -1,21 +1,22 @@
 import type { CSSProperties } from 'react';
-import { TIMER_SETTINGS, useTimerContext } from '@/contexts/timer-context';
+import { useTimerContext } from '@/contexts/timer-context';
 import { cn } from '@/lib/utils';
 
 /** Dots for the focus cycles; the active one stretches and fills as the focus turn runs. */
 export function CycleIndicator({ compact = false }: { compact?: boolean }) {
-  const { mode, cycleCount, focusHasStarted, totalSeconds } = useTimerContext();
+  const { timerType, mode, cycles, cycleCount, focusHasStarted, totalSeconds, turnSeconds } = useTimerContext();
 
-  const currentCycleDuration = TIMER_SETTINGS[mode] * 60;
-  const cycleProgress = Math.max(0, Math.min(100, (totalSeconds / currentCycleDuration) * 100));
+  if (timerType === 'stopwatch') return null;
+
+  const cycleProgress = Math.max(0, Math.min(100, (totalSeconds / turnSeconds) * 100));
   const elapsedProgress = cycleProgress ? 100 - cycleProgress : 0;
 
   const dot = compact ? 'h-2 w-2' : 'h-3 w-3';
   const activeDot = compact ? 'w-6' : 'w-8';
 
   return (
-    <div className="flex items-center gap-2">
-      {Array.from({ length: TIMER_SETTINGS.cycles }).map((_, index) => {
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {Array.from({ length: cycles }).map((_, index) => {
         const isActiveCycle = index + 1 === cycleCount;
         const cycleBarProgress = isActiveCycle && mode === 'focus' ? elapsedProgress : 100;
 

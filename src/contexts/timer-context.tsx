@@ -1,27 +1,41 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useTimer } from 'react-timer-hook';
+import { useStopwatch, useTimer } from 'react-timer-hook';
 import { getExpiryTimestamp } from '@/utils/getExpiryTimestamp';
 import { formatTime } from '@/utils/formatTime';
 import { useSessionRecorder } from '@/hooks/use-session-recorder';
 import { useStudyData } from '@/lib/study-store';
+import {
+  getModeMinutes,
+  getTimerSettings,
+  sameTimerSettings,
+  saveTimerSettings,
+  useTimerSettings,
+  type TimerSettings,
+  type TimerType,
+} from '@/lib/timer-settings';
 
-export const TIMER_SETTINGS = {
-  focus: 60,
-  shortBreak: 15,
-  longBreak: 30,
-  cycles: 3,
-  autoStartFocus: false,
-  autoStartBreaks: false,
-};
+const AUTO_START_FOCUS = false;
+const AUTO_START_BREAKS = false;
 
 export type Mode = 'focus' | 'shortBreak' | 'longBreak';
 
 interface TimerContextType {
+  timerType: TimerType;
+  /** Name of what is being timed: "Cronômetro", "Foco" or "Pausa". */
+  label: string;
   mode: Mode;
+  cycles: number;
   cycleCount: number;
   focusHasStarted: boolean;
+  /** Seconds left in the turn, or seconds elapsed in the stopwatch. */
   totalSeconds: number;
+  /** Full length of the current turn. Always 0 in the stopwatch, which has no end. */
+  turnSeconds: number;
   isRunning: boolean;
+  /** Whether applying new settings would discard progress. */
+  hasProgress: boolean;
+  /** Saves the settings; if they changed, the timer restarts from the beginning. */
+  applySettings: (next: TimerSettings) => void;
   toggleTimer: () => void;
   resetTimer: () => void;
   /** Discipline being studied (optional). */
@@ -40,6 +54,8 @@ const TimerContext = createContext<TimerContextType | undefined>(undefined);
  * user navigates between pages.
  */
 export function TimerProvider({ children }: { children: ReactNode }) {
+  const settings = useTimerSettings();
+  const isStopwatch = settings.timerType === 'stopwatch';
   const [mode, setMode] = useState<Mode>('focus');
   const [cycleCount, setCycleCount] = useState<number>(1);
   const [focusHasStarted, setFocusHasStarted] = useState<boolean>(false);
@@ -64,11 +80,20 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     setSelectedDisciplineId(id);
     setSelectedTopicId(null);
   };
-  const { totalSeconds, pause, resume, restart, isRunning } = useTimer({
-    expiryTimestamp: getExpiryTimestamp(TIMER_SETTINGS[mode]),
+  const { totalSeconds: timerSeconds, pause, resume, restart, isRunning: timerIsRunning } = useTimer({
+    expiryTimestamp: getExpiryTimestamp(getModeMinutes(settings, mode)),
     onExpire: () => { handleExpire() },
     autoStart: false,
   });
+  const stopwatch = useStopwatch({ autoStart: false });
+
+  const totalSeconds = isStopwatch ? stopwatch.totalSeconds : timerSeconds;
+  const isRunning = isStopwatch ? stopwatch.isRunning : timerIsRunning;
+  const turnSeconds = isStopwatch ? 0 : getModeMinutes(settings, mode) * 60;
+  const hasProgress = isStopwatch
+    ? isRunning || totalSeconds > 0
+    : isRunning || mode !== 'focus' || cycleCount > 1 || totalSeconds !== turnSeconds;
+
   useSessionRecorder(isRunning, { mode, disciplineId, topicId, examId }, totalSeconds);
 
   const requestNotificationPermission = () => {
@@ -97,6 +122,12 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   };
 
   const toggleTimer = () => {
+    if (isStopwatch) {
+      if (isRunning) stopwatch.pause();
+      else stopwatch.start();
+      return;
+    }
+
     requestNotificationPermission();
 
     if (mode === 'focus' && !focusHasStarted) {
@@ -116,17 +147,17 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
     if (mode === 'focus') {
       setFocusHasStarted(false);
-      newMode = cycleCount === TIMER_SETTINGS.cycles ? 'longBreak' : 'shortBreak';
-      shouldAutoStart = TIMER_SETTINGS.autoStartBreaks;
+      newMode = cycleCount === settings.cycles ? 'longBreak' : 'shortBreak';
+      shouldAutoStart = AUTO_START_BREAKS;
     } else if (mode === 'longBreak') {
       newMode = 'focus';
-      if (TIMER_SETTINGS.autoStartFocus) setFocusHasStarted(true);
-      shouldAutoStart = TIMER_SETTINGS.autoStartFocus;
+      if (AUTO_START_FOCUS) setFocusHasStarted(true);
+      shouldAutoStart = AUTO_START_FOCUS;
       setCycleCount(1);
     } else {
       newMode = 'focus';
-      if (TIMER_SETTINGS.autoStartFocus) setFocusHasStarted(true);
-      shouldAutoStart = TIMER_SETTINGS.autoStartFocus;
+      if (AUTO_START_FOCUS) setFocusHasStarted(true);
+      shouldAutoStart = AUTO_START_FOCUS;
       setCycleCount((prevCount) => prevCount + 1);
     }
 
@@ -135,12 +166,22 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     setMode(newMode);
   };
 
-  const resetTimer = () => {
+  /** Stops both clocks and goes back to the first focus turn of the given settings. */
+  const resetTo = (target: TimerSettings) => {
     pendingAutoStartRef.current = null;
     setMode('focus');
     setCycleCount(1);
     setFocusHasStarted(false);
-    restart(getExpiryTimestamp(TIMER_SETTINGS['focus']), false);
+    restart(getExpiryTimestamp(target.focusMinutes), false);
+    stopwatch.reset(undefined, false);
+  };
+
+  const resetTimer = () => resetTo(settings);
+
+  const applySettings = (next: TimerSettings) => {
+    if (sameTimerSettings(settings, next)) return;
+    saveTimerSettings(next);
+    resetTo(next);
   };
 
   useEffect(() => {
@@ -149,22 +190,29 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     const shouldAutoStart = pendingAutoStartRef.current;
     pendingAutoStartRef.current = null;
 
-    restart(getExpiryTimestamp(TIMER_SETTINGS[mode]), shouldAutoStart);
+    restart(getExpiryTimestamp(getModeMinutes(getTimerSettings(), mode)), shouldAutoStart);
   }, [mode, restart]);
 
+  const label = isStopwatch ? 'Cronômetro' : mode === 'focus' ? 'Foco' : 'Pausa';
+
   useEffect(() => {
-    const modeLabel = mode === 'focus' ? 'Foco' : 'Pausa';
-    document.title = `${formatTime(totalSeconds)} - ${modeLabel} | Mentoria`;
-  }, [totalSeconds, mode]);
+    document.title = `${formatTime(totalSeconds)} - ${label} | Mentoria`;
+  }, [totalSeconds, label]);
 
   return (
     <TimerContext.Provider
       value={{
+        timerType: settings.timerType,
+        label,
         mode,
+        cycles: settings.cycles,
         cycleCount,
         focusHasStarted,
         totalSeconds,
+        turnSeconds,
         isRunning,
+        hasProgress,
+        applySettings,
         toggleTimer,
         resetTimer,
         disciplineId,
