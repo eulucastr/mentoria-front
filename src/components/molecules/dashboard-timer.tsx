@@ -1,17 +1,19 @@
 import { Link } from 'react-router-dom';
-import { Maximize2, Pause, Play, RotateCcw } from 'lucide-react';
+import { Maximize2, Pause, Play } from 'lucide-react';
 import { Button } from '@/components/atoms/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader } from '@/components/atoms/card';
 import { CycleIndicator } from '@/components/molecules/cycle-indicator';
+import { SessionStopButton } from '@/components/molecules/session-stop-sheet';
 import { StudySubjectPicker } from '@/components/molecules/study-subject-picker';
 import { TimerSettingsButton } from '@/components/molecules/timer-settings-sheet';
+import { TimerTypeSwitch } from '@/components/molecules/timer-type-switch';
 import { useTimerContext } from '@/contexts/timer-context';
 import { cn } from '@/lib/utils';
 import { formatTime } from '@/utils/formatTime';
 
 /** Smaller version of the timer page, with the same controls. */
 export function DashboardTimer() {
-  const { mode, label, totalSeconds, isRunning, toggleTimer, resetTimer } = useTimerContext();
+  const { mode, label, totalSeconds, isRunning, toggleTimer } = useTimerContext();
   const isFocus = mode === 'focus';
   const buttonClass = cn(
     'size-11 rounded-full transition-all duration-300',
@@ -21,7 +23,7 @@ export function DashboardTimer() {
   return (
     <Card
       className={cn(
-        'relative transition-colors duration-300',
+        'relative h-full transition-colors duration-300',
         !isFocus && 'bg-radial from-sky-700/20 to-primary/10 dark:from-sky-500/20 dark:to-primary/10',
       )}
     >
@@ -34,7 +36,8 @@ export function DashboardTimer() {
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="flex flex-col items-center gap-4">
+      <CardContent className="flex flex-1 flex-col items-center justify-center gap-4">
+        <TimerTypeSwitch />
         <div className="text-lg tracking-wide">{label}</div>
         <div className="text-5xl tracking-wide tabular-nums">{formatTime(totalSeconds)}</div>
         <CycleIndicator compact />
@@ -46,9 +49,7 @@ export function DashboardTimer() {
           >
             {isRunning ? <Pause className="size-5" /> : <Play className="size-5" />}
           </Button>
-          <Button onClick={resetTimer} className={buttonClass} title="Reiniciar Temporizador">
-            <RotateCcw className="size-5" />
-          </Button>
+          <SessionStopButton className={buttonClass} iconClassName="size-4" />
         </div>
         <StudySubjectPicker />
       </CardContent>

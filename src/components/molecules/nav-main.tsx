@@ -6,7 +6,8 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/atoms/sidebar"
-import { PlayIcon, TimerIcon } from "lucide-react"
+import { useTimerContext } from "@/contexts/timer-context"
+import { PauseIcon, PlayIcon, TimerIcon } from "lucide-react"
 import { Link } from "react-router-dom"
 
 export function NavMain({
@@ -18,6 +19,9 @@ export function NavMain({
     icon?: React.ReactNode
   }[]
 }) {
+  const { isRunning, toggleTimer } = useTimerContext()
+  const toggleLabel = isRunning ? "Pausar timer" : "Começar timer"
+
   return (
     <SidebarGroup>
       <SidebarGroupContent className="flex flex-col gap-2">
@@ -33,11 +37,13 @@ export function NavMain({
             </SidebarMenuButton>
             <Button
               size="icon"
-              className="size-8 group-data-[collapsible=icon]:opacity-0"
+              className="size-8 group-data-[collapsible=icon]:hidden"
               variant="outline"
+              title={toggleLabel}
+              onClick={toggleTimer}
             >
-              <PlayIcon/>
-              <span className="sr-only">Começar timer</span>
+              {isRunning ? <PauseIcon/> : <PlayIcon/>}
+              <span className="sr-only">{toggleLabel}</span>
             </Button>
           </SidebarMenuItem>
         </SidebarMenu>

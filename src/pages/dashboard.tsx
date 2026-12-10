@@ -122,7 +122,9 @@ export function DashboardPage() {
         )}
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <DashboardTimer />
+
         <div className="flex min-w-0 flex-col gap-4">
           {/* Study time */}
           <div className="grid gap-4 sm:grid-cols-3">
@@ -140,7 +142,7 @@ export function DashboardPage() {
           </div>
 
           {/* Progress */}
-          <Card>
+          <Card className="flex-1">
             <CardHeader>
               <CardDescription>Progresso no concurso</CardDescription>
               {progress ? (
@@ -187,10 +189,6 @@ export function DashboardPage() {
               </CardContent>
             )}
           </Card>
-        </div>
-
-        <div className="lg:sticky lg:top-4 lg:order-last order-first">
-          <DashboardTimer />
         </div>
       </div>
     </div>
