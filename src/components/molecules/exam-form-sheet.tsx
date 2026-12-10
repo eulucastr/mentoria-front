@@ -24,8 +24,8 @@ import {
   sortByName,
   updateExam,
   useStudyData,
-  type Exam,
 } from '@/lib/study-store';
+import type { Exam } from '@/types/exam';
 
 /** Side panel to create an exam, or edit one when `exam` is given. */
 export function ExamFormSheet({
@@ -51,13 +51,13 @@ function ExamForm({ exam, onDone }: { exam?: Exam; onDone: () => void }) {
   const data = useStudyData();
   const [name, setName] = useState(exam?.name ?? '');
   const [board, setBoard] = useState(exam?.board ?? '');
-  const [examDate, setExamDate] = useState(exam?.examDate ?? '');
+  const [examDate, setExamDate] = useState(exam?.exam_date ?? '');
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(exam ? getExamDisciplines(data, exam.id).map((d) => d.id) : []),
   );
   // Topic choices are a draft until the form is saved. Orders hold only the disciplines reordered here.
   const [excluded, setExcluded] = useState<Set<string>>(
-    () => new Set(exam ? data.examExcludedTopics.filter((e) => e.examId === exam.id).map((e) => e.topicId) : []),
+    () => new Set(exam ? data.examExcludedTopics.filter((e) => e.exam_id === exam.id).map((e) => e.topic_id) : []),
   );
   const [reordered, setReordered] = useState<Record<string, string[]>>({});
 
@@ -87,7 +87,7 @@ function ExamForm({ exam, onDone }: { exam?: Exam; onDone: () => void }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const input = { name: name.trim(), board: board.trim(), examDate };
+    const input = { name: name.trim(), board: board.trim(), exam_date: examDate };
     if (!input.name) return;
 
     const disciplineIds = [...selected];

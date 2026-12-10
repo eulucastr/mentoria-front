@@ -1,11 +1,16 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { type User, type Session } from '@supabase/supabase-js';
+import { type Session } from '@supabase/supabase-js';
+import { toast } from 'sonner';
 import { supabase } from '../lib/supabase';
+import { clearUserData, loadUserData } from '@/lib/user-data';
+import type { User } from '@/types/user';
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  /** Whether the signed-in user's data has been loaded from Supabase. */
+  dataReady: boolean;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string) => Promise<{ error: Error | null }>;
   signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -36,6 +41,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Load the user's data when they sign in; clear it when they sign out.
+  const userId = user?.id ?? null;
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!userId) {
+      clearUserData();
+      return;
+    }
+    let cancelled = false;
+    loadUserData(userId)
+      .catch((error) => {
+        console.error('Loading data from Supabase failed', error);
+        toast.error('Não foi possível carregar seus dados. Recarregue a página para tentar de novo.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedUserId(userId);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+  const dataReady = userId !== null && loadedUserId === userId;
 
   // Login com Google
   const signInWithGoogle = async () => {
@@ -77,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         session,
         loading,
+        dataReady,
         signInWithGoogle,
         signInWithEmail,
         signInWithPassword,

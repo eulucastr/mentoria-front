@@ -1,5 +1,6 @@
 import { useSessionReports } from '@/lib/session-reports';
-import { useSessions, type SessionMode } from '@/lib/sessions';
+import { useSessions } from '@/lib/sessions';
+import type { SessionMode } from '@/types/timer-session';
 import { questionsAnswered } from '@/lib/study-stats';
 import { formatDuration } from '@/utils/formatDuration';
 import { useStudyData } from '@/lib/study-store';
@@ -24,15 +25,15 @@ const formatDate = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'medium' });
 
 export function SessionsPage() {
-  const sessions = [...useSessions()].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-  const reports = [...useSessionReports()].sort((a, b) => b.endedAt.localeCompare(a.endedAt));
+  const sessions = [...useSessions()].sort((a, b) => b.started_at.localeCompare(a.started_at));
+  const reports = [...useSessionReports()].sort((a, b) => b.ended_at.localeCompare(a.ended_at));
   const studyData = useStudyData();
 
   /** Name for a stored id: '—' when none was selected, 'Excluída' when it no longer exists. */
   const nameOf = (items: { id: string; name: string }[], id?: string | null, deleted = 'Excluída') =>
     id ? (items.find((item) => item.id === id)?.name ?? deleted) : '—';
 
-  const topicsCompleted = reports.reduce((total, report) => total + report.completedTopicIds.length, 0);
+  const topicsCompleted = reports.reduce((total, report) => total + report.completed_topic_ids.length, 0);
 
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
@@ -72,16 +73,16 @@ export function SessionsPage() {
             <TableBody>
               {reports.map((report) => (
                 <TableRow key={report.id}>
-                  <TableCell>{formatDate(report.endedAt)}</TableCell>
-                  <TableCell>{nameOf(studyData.exams, report.examId, 'Excluído')}</TableCell>
-                  <TableCell>{nameOf(studyData.disciplines, report.disciplineId)}</TableCell>
+                  <TableCell>{formatDate(report.ended_at)}</TableCell>
+                  <TableCell>{nameOf(studyData.exams, report.exam_id, 'Excluído')}</TableCell>
+                  <TableCell>{nameOf(studyData.disciplines, report.discipline_id)}</TableCell>
                   <TableCell
                     className="tabular-nums"
-                    title={report.completedTopicIds.map((id) => nameOf(studyData.topics, id, 'Excluído')).join(', ')}
+                    title={report.completed_topic_ids.map((id) => nameOf(studyData.topics, id, 'Excluído')).join(', ')}
                   >
-                    {report.completedTopicIds.length}
+                    {report.completed_topic_ids.length}
                   </TableCell>
-                  <TableCell className="tabular-nums">{report.questionsAnswered}</TableCell>
+                  <TableCell className="tabular-nums">{report.questions_answered}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -116,11 +117,11 @@ export function SessionsPage() {
                       {MODE_LABEL[session.mode]}
                     </Badge>
                   </TableCell>
-                  <TableCell>{nameOf(studyData.disciplines, session.disciplineId)}</TableCell>
-                  <TableCell>{nameOf(studyData.topics, session.topicId)}</TableCell>
-                  <TableCell className="font-mono">{formatDuration(session.durationSeconds)}</TableCell>
-                  <TableCell>{formatDate(session.startedAt)}</TableCell>
-                  <TableCell>{formatDate(session.endedAt)}</TableCell>
+                  <TableCell>{nameOf(studyData.disciplines, session.discipline_id)}</TableCell>
+                  <TableCell>{nameOf(studyData.topics, session.topic_id)}</TableCell>
+                  <TableCell className="font-mono">{formatDuration(session.duration_seconds)}</TableCell>
+                  <TableCell>{formatDate(session.started_at)}</TableCell>
+                  <TableCell>{formatDate(session.ended_at)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

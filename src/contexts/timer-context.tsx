@@ -10,20 +10,18 @@ import {
   sameTimerSettings,
   saveTimerSettings,
   useTimerSettings,
-  type TimerSettings,
-  type TimerType,
 } from '@/lib/timer-settings';
+import type { SessionMode } from '@/types/timer-session';
+import type { TimerSettings, TimerType } from '@/types/timer-settings';
 
 const AUTO_START_FOCUS = false;
 const AUTO_START_BREAKS = false;
-
-export type Mode = 'focus' | 'shortBreak' | 'longBreak';
 
 interface TimerContextType {
   timerType: TimerType;
   /** Name of what is being timed: "Cronômetro", "Foco" or "Pausa". */
   label: string;
-  mode: Mode;
+  mode: SessionMode;
   cycles: number;
   cycleCount: number;
   focusHasStarted: boolean;
@@ -55,8 +53,8 @@ const TimerContext = createContext<TimerContextType | undefined>(undefined);
  */
 export function TimerProvider({ children }: { children: ReactNode }) {
   const settings = useTimerSettings();
-  const isStopwatch = settings.timerType === 'stopwatch';
-  const [mode, setMode] = useState<Mode>('focus');
+  const isStopwatch = settings.timer_type === 'stopwatch';
+  const [mode, setMode] = useState<SessionMode>('focus');
   const [cycleCount, setCycleCount] = useState<number>(1);
   const [focusHasStarted, setFocusHasStarted] = useState<boolean>(false);
   const pendingAutoStartRef = useRef<boolean | null>(null);
@@ -68,12 +66,12 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const disciplineId = studyData.disciplines.some((d) => d.id === selectedDisciplineId)
     ? selectedDisciplineId
     : null;
-  const topicId = studyData.topics.some((t) => t.id === selectedTopicId && t.disciplineId === disciplineId)
+  const topicId = studyData.topics.some((t) => t.id === selectedTopicId && t.discipline_id === disciplineId)
     ? selectedTopicId
     : null;
 
-  const examId = studyData.exams.some((e) => e.id === studyData.currentExamId)
-    ? (studyData.currentExamId ?? null)
+  const examId = studyData.exams.some((e) => e.id === studyData.current_exam_id)
+    ? (studyData.current_exam_id ?? null)
     : null;
 
   const selectDiscipline = (id: string | null) => {
@@ -108,7 +106,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     audio.play().catch(() => {});
   };
 
-  const notifyTurnEnd = (finishedMode: Mode, nextMode: Mode) => {
+  const notifyTurnEnd = (finishedMode: SessionMode, nextMode: SessionMode) => {
     playAlertSound();
 
     if (typeof window === 'undefined' || !('Notification' in window)) return;
@@ -142,7 +140,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
   const handleExpire = () => {
     const finishedMode = mode;
-    let newMode: Mode;
+    let newMode: SessionMode;
     let shouldAutoStart: boolean;
 
     if (mode === 'focus') {
@@ -172,7 +170,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     setMode('focus');
     setCycleCount(1);
     setFocusHasStarted(false);
-    restart(getExpiryTimestamp(target.focusMinutes), false);
+    restart(getExpiryTimestamp(target.focus_minutes), false);
     stopwatch.reset(undefined, false);
   };
 
@@ -202,7 +200,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   return (
     <TimerContext.Provider
       value={{
-        timerType: settings.timerType,
+        timerType: settings.timer_type,
         label,
         mode,
         cycles: settings.cycles,

@@ -1,36 +1,11 @@
 import { useSyncExternalStore } from 'react';
+import { enqueueWrite } from '@/lib/remote';
+import { supabase } from '@/lib/supabase';
+import type { SessionReport } from '@/types/session-report';
 
-/**
- * What the user registered when ending a study session with the stop button.
- * Kept apart from TimerSession: those split on every pause and turn, so one
- * study session can span many of them.
- */
-export interface SessionReport {
-  id: string;
-  /** ISO date string */
-  endedAt: string;
-  /** Discipline selected in the timer when the session ended. */
-  disciplineId: string | null;
-  /** Exam that was set as current when the session ended. */
-  examId: string | null;
-  completedTopicIds: string[];
-  questionsAnswered: number;
-}
+/** Session reports of the signed-in user, kept in memory and saved to Supabase (session_reports). */
 
-const STORAGE_KEY = 'mentoria:session-reports';
-
-function load(): SessionReport[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-let reports: SessionReport[] = load();
+let reports: SessionReport[] = [];
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -46,8 +21,14 @@ export function useSessionReports(): SessionReport[] {
   return useSyncExternalStore(subscribe, getSessionReports);
 }
 
+/** Replaces everything at once, e.g. with what was loaded from Supabase. Saves nothing. */
+export function replaceSessionReports(next: SessionReport[]) {
+  reports = next;
+  listeners.forEach((listener) => listener());
+}
+
 export function saveSessionReport(report: SessionReport): void {
   reports = [...reports, report];
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
   listeners.forEach((listener) => listener());
+  enqueueWrite(() => supabase.from('session_reports').insert(report));
 }

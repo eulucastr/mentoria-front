@@ -1,5 +1,6 @@
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
-import { getDisciplineTopics, useStudyData, type Discipline } from '@/lib/study-store';
+import { getDisciplineTopics, useStudyData } from '@/lib/study-store';
+import type { Discipline } from '@/types/discipline';
 
 /** Compact discipline card: name and topic count. Clicking it opens the discipline panel. */
 export function DisciplineCard({ discipline, onOpen }: { discipline: Discipline; onOpen: () => void }) {

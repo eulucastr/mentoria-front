@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import { saveSession, type SessionMode } from '@/lib/sessions';
+import { saveSession } from '@/lib/sessions';
+import type { SessionMode } from '@/types/timer-session';
 
 /** What is being timed. A change to any of these while running starts a new session. */
 export interface SessionSubject {
@@ -19,7 +20,7 @@ const sameSubject = (a: SessionSubject, b: SessionSubject) =>
 
 type ActiveRef = RefObject<ActiveSession | null>;
 
-function persist(activeRef: ActiveRef) {
+function persist(activeRef: ActiveRef, final = false) {
   const active = activeRef.current;
   if (!active) return;
 
@@ -30,17 +31,17 @@ function persist(activeRef: ActiveRef) {
   saveSession({
     id: active.id,
     mode: active.mode,
-    disciplineId: active.disciplineId,
-    topicId: active.topicId,
-    examId: active.examId,
-    startedAt: active.startedAt.toISOString(),
-    endedAt: endedAt.toISOString(),
-    durationSeconds,
-  });
+    discipline_id: active.disciplineId,
+    topic_id: active.topicId,
+    exam_id: active.examId,
+    started_at: active.startedAt.toISOString(),
+    ended_at: endedAt.toISOString(),
+    duration_seconds: durationSeconds,
+  }, final);
 }
 
 function finish(activeRef: ActiveRef) {
-  persist(activeRef);
+  persist(activeRef, true);
   activeRef.current = null;
 }
 
@@ -50,7 +51,8 @@ function finish(activeRef: ActiveRef) {
  * (pause, turn end, reset or leaving the page). Changing the mode, discipline,
  * topic or current exam while running closes the session and starts a new one, so each session's
  * time belongs to a single subject. While running, the session
- * is saved again on every tick, so closing the tab loses at most ~1 second.
+ * is saved again on every tick (sent to Supabase every 30 seconds, and kept in
+ * localStorage in between), so closing the tab loses at most ~1 second.
  */
 export function useSessionRecorder(
   isRunning: boolean,

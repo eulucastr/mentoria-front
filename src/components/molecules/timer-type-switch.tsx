@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Button } from '@/components/atoms/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/toggle-group';
 import { useTimerContext } from '@/contexts/timer-context';
-import { useTimerSettings, type TimerType } from '@/lib/timer-settings';
+import { useTimerSettings } from '@/lib/timer-settings';
+import type { TimerType } from '@/types/timer-settings';
 
 /** Quick switch between pomodoro and stopwatch. Asks first if switching would restart a timer in progress. */
 export function TimerTypeSwitch() {
@@ -15,7 +16,7 @@ export function TimerTypeSwitch() {
 
   const switchTo = (type: TimerType) => {
     setPendingType(null);
-    applySettings({ ...settings, timerType: type });
+    applySettings({ ...settings, timer_type: type });
   };
 
   const select = (type: TimerType | undefined) => {

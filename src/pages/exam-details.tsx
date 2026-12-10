@@ -52,9 +52,9 @@ export function ExamDetailsPage() {
           <h2 className="text-xl font-medium">{exam.name}</h2>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             {exam.board && <Badge variant="secondary">{exam.board}</Badge>}
-            {exam.examDate && (
+            {exam.exam_date && (
               <span className="flex items-center gap-1">
-                <CalendarDays className="size-3.5" /> {formatDateOnly(exam.examDate)}
+                <CalendarDays className="size-3.5" /> {formatDateOnly(exam.exam_date)}
               </span>
             )}
           </div>

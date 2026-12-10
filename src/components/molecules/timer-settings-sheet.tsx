@@ -22,9 +22,8 @@ import {
   sameTimerSettings,
   timerSettingsSchema,
   useTimerSettings,
-  type TimerSettings,
-  type TimerType,
 } from '@/lib/timer-settings';
+import type { TimerSettings, TimerType } from '@/types/timer-settings';
 
 /** Gear button that opens the timer settings panel. */
 export function TimerSettingsButton() {
@@ -55,17 +54,17 @@ function TimerSettingsForm({ onDone }: { onDone: () => void }) {
   const settings = useTimerSettings();
   const { hasProgress, applySettings } = useTimerContext();
 
-  const [timerType, setTimerType] = useState<TimerType>(settings.timerType);
-  const [focus, setFocus] = useState(String(settings.focusMinutes));
-  const [breakTime, setBreakTime] = useState(String(settings.breakMinutes));
+  const [timerType, setTimerType] = useState<TimerType>(settings.timer_type);
+  const [focus, setFocus] = useState(String(settings.focus_minutes));
+  const [breakTime, setBreakTime] = useState(String(settings.break_minutes));
   const [cycles, setCycles] = useState(String(settings.cycles));
 
   const isPomodoro = timerType === 'pomodoro';
 
   // The stopwatch doesn't use the pomodoro fields, so they keep their saved values.
   const candidate: TimerSettings = isPomodoro
-    ? { timerType, focusMinutes: Number(focus), breakMinutes: Number(breakTime), cycles: Number(cycles) }
-    : { ...settings, timerType };
+    ? { timer_type: timerType, focus_minutes: Number(focus), break_minutes: Number(breakTime), cycles: Number(cycles) }
+    : { ...settings, timer_type: timerType };
 
   const result = timerSettingsSchema.safeParse(candidate);
   const errorOf = (field: keyof TimerSettings) =>
@@ -113,7 +112,7 @@ function TimerSettingsForm({ onDone }: { onDone: () => void }) {
               max={MAX_MINUTES}
               value={focus}
               onChange={setFocus}
-              error={errorOf('focusMinutes')}
+              error={errorOf('focus_minutes')}
             />
             <NumberField
               id="timer-break"
@@ -123,7 +122,7 @@ function TimerSettingsForm({ onDone }: { onDone: () => void }) {
               max={MAX_MINUTES}
               value={breakTime}
               onChange={setBreakTime}
-              error={errorOf('breakMinutes')}
+              error={errorOf('break_minutes')}
             />
             <NumberField
               id="timer-cycles"

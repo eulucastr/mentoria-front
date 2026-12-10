@@ -67,7 +67,7 @@ export function DashboardPage() {
   const reports = useSessionReports();
 
   const exams = sortByName(data.exams);
-  const currentExam = data.exams.find((e) => e.id === data.currentExamId);
+  const currentExam = data.exams.find((e) => e.id === data.current_exam_id);
 
   if (exams.length === 0) {
     return (
@@ -119,10 +119,10 @@ export function DashboardPage() {
         {currentExam && (
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             {currentExam.board && <Badge variant="secondary">{currentExam.board}</Badge>}
-            {currentExam.examDate && (
+            {currentExam.exam_date && (
               <span className="flex items-center gap-1">
-                <CalendarDays className="size-3.5" /> {formatDateOnly(currentExam.examDate)} ·{' '}
-                {daysUntilLabel(daysUntil(currentExam.examDate))}
+                <CalendarDays className="size-3.5" /> {formatDateOnly(currentExam.exam_date)} ·{' '}
+                {daysUntilLabel(daysUntil(currentExam.exam_date))}
               </span>
             )}
             <Link

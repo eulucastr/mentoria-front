@@ -77,7 +77,7 @@ function SessionReportForm({ onDone }: { onDone: () => void }) {
   const [completed, setCompleted] = useState<Set<string>>(() => new Set());
   const [questions, setQuestions] = useState('0');
 
-  const examId = data.exams.some((e) => e.id === data.currentExamId) ? (data.currentExamId ?? null) : null;
+  const examId = data.exams.some((e) => e.id === data.current_exam_id) ? (data.current_exam_id ?? null) : null;
 
   // The exam's disciplines (or all of them), with the one selected in the timer first.
   const available = examId ? getExamDisciplines(data, examId) : sortByName(data.disciplines);
@@ -111,11 +111,11 @@ function SessionReportForm({ onDone }: { onDone: () => void }) {
     completed.forEach((id) => setTopicStudied(id, true));
     saveSessionReport({
       id: crypto.randomUUID(),
-      endedAt: new Date().toISOString(),
-      disciplineId,
-      examId,
-      completedTopicIds: [...completed],
-      questionsAnswered: questionCount,
+      ended_at: new Date().toISOString(),
+      discipline_id: disciplineId,
+      exam_id: examId,
+      completed_topic_ids: [...completed],
+      questions_answered: questionCount,
     });
     onDone();
   };

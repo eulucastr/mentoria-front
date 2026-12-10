@@ -13,7 +13,7 @@ import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } 
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
 import { Checkbox } from '@/components/atoms/checkbox';
-import type { Topic } from '@/lib/study-store';
+import type { Topic } from '@/types/topic';
 import { cn } from '@/lib/utils';
 
 const screenReaderInstructions = {

@@ -1,6 +1,8 @@
-import type { SessionReport } from '@/lib/session-reports';
-import type { TimerSession } from '@/lib/sessions';
-import { getExamDisciplines, getExamTopics, type Discipline, type StudyData } from '@/lib/study-store';
+import { getExamDisciplines, getExamTopics } from '@/lib/study-store';
+import type { ExamProgress } from '@/types/study-progress';
+import type { SessionReport } from '@/types/session-report';
+import type { StudyData } from '@/types/study-data';
+import type { TimerSession } from '@/types/timer-session';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -18,12 +20,12 @@ export function studySeconds(
 
   return sessions.reduce((total, session) => {
     if (session.mode !== 'focus') return total;
-    if (examId !== undefined && session.examId !== examId) return total;
+    if (examId !== undefined && session.exam_id !== examId) return total;
 
-    const start = new Date(session.startedAt).getTime();
-    const end = new Date(session.endedAt).getTime();
+    const start = new Date(session.started_at).getTime();
+    const end = new Date(session.ended_at).getTime();
     if (end <= windowStart) return total;
-    if (start >= windowStart) return total + session.durationSeconds;
+    if (start >= windowStart) return total + session.duration_seconds;
 
     return total + Math.round((end - windowStart) / 1000);
   }, 0);
@@ -32,23 +34,9 @@ export function studySeconds(
 /** Questions registered when ending sessions. examId: only that exam's reports (undefined = any exam). */
 export function questionsAnswered(reports: SessionReport[], { examId }: { examId?: string | null } = {}): number {
   return reports.reduce(
-    (total, report) => (examId !== undefined && report.examId !== examId ? total : total + report.questionsAnswered),
+    (total, report) => (examId !== undefined && report.exam_id !== examId ? total : total + report.questions_answered),
     0,
   );
-}
-
-export interface DisciplineProgress {
-  discipline: Discipline;
-  studied: number;
-  total: number;
-}
-
-export interface ExamProgress {
-  studied: number;
-  total: number;
-  /** 0–100; 0 when the exam has no topics. */
-  percent: number;
-  disciplines: DisciplineProgress[];
 }
 
 /** Topics marked as studied among those the exam includes, across all of its disciplines. */
