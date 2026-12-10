@@ -12,7 +12,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/atoms/sidebar"
-import { LayoutDashboardIcon, ChartBarIcon, Settings2Icon, CircleHelpIcon, SearchIcon, CalendarIcon, ListChecksIcon, TrophyIcon, LibraryBigIcon, BookOpenIcon, } from "lucide-react"
+import { LayoutDashboardIcon, ChartBarIcon, CalendarIcon, ListChecksIcon, TrophyIcon, LibraryBigIcon, HistoryIcon, BookOpenIcon, } from "lucide-react"
 import Logo from '@/assets/logo.svg?react'
 import { useUserProfile } from "@/hooks/use-user-profile"
 
@@ -43,10 +43,10 @@ const data = {
       ),
     },
     {
-      title: "Sessões",
-      url: "/sessoes",
+      title: "Planejamento",
+      url: "/planejamento",
       icon: (
-        <ChartBarIcon
+        <CalendarIcon
         />
       ),
     },
@@ -59,44 +59,28 @@ const data = {
       ),
     },
     {
-      title: "Ranking",
-      url: "/ranking",
+      title: "Estatísticas",
+      url: "/estatisticas",
       icon: (
-        <TrophyIcon
-        />
-      ),
-    },
-    {
-      title: "Planejamento",
-      url: "/planejamento",
-      icon: (
-        <CalendarIcon
+        <ChartBarIcon
         />
       ),
     }
   ],
   navSecondary: [
     {
-      title: "Ajuda",
-      url: "#",
+      title: "Sessões",
+      url: "/sessoes",
       icon: (
-        <CircleHelpIcon
+        <HistoryIcon
         />
       ),
     },
     {
-      title: "Pesquisa",
-      url: "#",
+      title: "Ranking",
+      url: "/ranking",
       icon: (
-        <SearchIcon
-        />
-      ),
-    },
-    {
-      title: "Configurações",
-      url: "#",
-      icon: (
-        <Settings2Icon
+        <TrophyIcon
         />
       ),
     },

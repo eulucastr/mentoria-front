@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from '@/layouts/app-layout';
 import { TimerPage } from '@/pages/timer';
 import { DashboardPage } from '@/pages/dashboard';
@@ -13,6 +13,7 @@ import { NewPlanPage } from '@/pages/new-plan';
 import { QuestionsPage } from '@/pages/questions';
 import { RankingPage } from '@/pages/ranking';
 import { ProfilePage } from '@/pages/profile';
+import { StatisticsPage } from '@/pages/statistics';
 
 /** Route metadata read by the header (see SiteHeader). */
 export interface RouteHandle {
@@ -51,7 +52,8 @@ export const router = createBrowserRouter([
       },
       {
         path: '/estatisticas',
-        element: <Navigate to="/sessoes" replace />,
+        element: <StatisticsPage />,
+        handle: { title: 'Estatísticas' } satisfies RouteHandle,
       },
       {
         path: '/questoes',

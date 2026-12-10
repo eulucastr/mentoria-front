@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, Clock, Plus, ListChecks, Repeat } from 'lucide-react';
+import { CalendarDays, Clock, Flame, Plus, ListChecks, Repeat } from 'lucide-react';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
 import { ActivePlanCard } from '@/components/molecules/active-plan-card';
 import { DashboardTimer } from '@/components/molecules/dashboard-timer';
+import { StudyCalendar } from '@/components/molecules/study-calendar';
+import { useNow } from '@/hooks/use-now';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/atoms/select';
 import { useSessionReports } from '@/lib/session-reports';
 import { useSessions } from '@/lib/sessions';
-import { examProgress, studySeconds, questionsAnswered } from '@/lib/study-stats';
+import { examProgress, focusByDay, studySeconds, studyStreaks, questionsAnswered } from '@/lib/study-stats';
 import { getActivePlan, getPlans, useStudyPlans } from '@/lib/study-plans';
 import { setCurrentExam, sortByName, useStudyData } from '@/lib/study-store';
 import { formatDateOnly } from '@/utils/formatDate';
@@ -70,6 +72,7 @@ export function DashboardPage() {
   const plans = useStudyPlans();
   const activePlan = getActivePlan(plans, data);
   const hasPlans = getPlans(plans, data).length > 0;
+  const now = useNow();
 
   const exams = sortByName(data.exams);
   const currentExam = data.exams.find((e) => e.id === data.current_exam_id);
@@ -97,8 +100,25 @@ export function DashboardPage() {
     ...exams.map((exam) => ({ label: exam.name, value: exam.id })),
   ];
 
+  // Constância covers all study, whatever exam is current.
+  const studyByDay = focusByDay(sessions, null);
+  const streaks = studyStreaks(studyByDay, now);
+  const days = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
+
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Constância</CardTitle>
+          <CardDescription className="flex flex-wrap items-center gap-x-1.5">
+            <Flame className="size-3.5" /> Sequência atual: {days(streaks.current)} · Recorde: {days(streaks.best)}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <StudyCalendar byDay={studyByDay} now={now} />
+        </CardContent>
+      </Card>
+
       {/* Current exam */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
