@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, Clock, Plus, ListChecks } from 'lucide-react';
+import { CalendarDays, Clock, Plus, ListChecks, Repeat } from 'lucide-react';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
+import { ActivePlanCard } from '@/components/molecules/active-plan-card';
 import { DashboardTimer } from '@/components/molecules/dashboard-timer';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/atoms/select';
 import { useSessionReports } from '@/lib/session-reports';
 import { useSessions } from '@/lib/sessions';
 import { examProgress, studySeconds, questionsAnswered } from '@/lib/study-stats';
+import { getActivePlan, getPlans, useStudyPlans } from '@/lib/study-plans';
 import { setCurrentExam, sortByName, useStudyData } from '@/lib/study-store';
 import { formatDateOnly } from '@/utils/formatDate';
 import { formatHoursMinutes } from '@/utils/formatDuration';
@@ -65,6 +67,9 @@ export function DashboardPage() {
   const data = useStudyData();
   const sessions = useSessions();
   const reports = useSessionReports();
+  const plans = useStudyPlans();
+  const activePlan = getActivePlan(plans, data);
+  const hasPlans = getPlans(plans, data).length > 0;
 
   const exams = sortByName(data.exams);
   const currentExam = data.exams.find((e) => e.id === data.current_exam_id);
@@ -210,6 +215,33 @@ export function DashboardPage() {
           </Card>
         </div>
       </div>
+
+      {/* Study plan */}
+      {activePlan ? (
+        <ActivePlanCard plan={activePlan} plans={plans} study={data} compact />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardDescription className="flex items-center gap-1.5">
+              <Repeat className="size-3.5" /> Plano de estudos
+            </CardDescription>
+            <CardTitle className="text-base font-normal text-muted-foreground">
+              {hasPlans
+                ? 'Nenhum plano ativo. Escolha um plano para ver aqui a sua próxima sessão.'
+                : 'Monte um ciclo de estudos para saber sempre qual disciplina estudar em seguida.'}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Button variant="outline" render={<Link to={hasPlans ? '/planejamento' : '/planejamento/novo'} />}>
+              {hasPlans ? 'Escolher plano' : (
+                <>
+                  <Plus /> Criar plano
+                </>
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

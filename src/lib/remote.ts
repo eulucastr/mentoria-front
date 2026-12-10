@@ -49,8 +49,11 @@ export function enqueueWrite(write: Write, onSaved?: () => void) {
   });
 }
 
+/** Resolves once every write queued so far has finished (failed ones included). */
+export const whenSaved = () => queue;
+
 /** Saves preferences kept on the user's row of public.users. */
-export function saveUserFields(fields: Partial<Pick<UserRow, 'timer_type' | 'focus_minutes' | 'break_minutes' | 'cycles' | 'current_exam_id'>>) {
+export function saveUserFields(fields: Partial<Pick<UserRow, 'timer_type' | 'focus_minutes' | 'break_minutes' | 'cycles' | 'current_exam_id' | 'active_plan_id' | 'display_name' | 'hide_ranking_avatar'>>) {
   const id = userId;
   enqueueWrite(() => supabase.from('users').upsert({ user_id: id, ...fields }, { onConflict: 'user_id' }));
 }

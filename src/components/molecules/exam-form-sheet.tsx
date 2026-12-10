@@ -32,22 +32,33 @@ export function ExamFormSheet({
   open,
   onOpenChange,
   exam,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   exam?: Exam;
+  /** Called with the exam's id after it is saved. */
+  onSaved?: (examId: string) => void;
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
         {/* Remount on open so the form starts from the current exam values. */}
-        {open && <ExamForm exam={exam} onDone={() => onOpenChange(false)} />}
+        {open && (
+          <ExamForm
+            exam={exam}
+            onDone={(examId) => {
+              onOpenChange(false);
+              if (examId) onSaved?.(examId);
+            }}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );
 }
 
-function ExamForm({ exam, onDone }: { exam?: Exam; onDone: () => void }) {
+function ExamForm({ exam, onDone }: { exam?: Exam; onDone: (savedExamId?: string) => void }) {
   const data = useStudyData();
   const [name, setName] = useState(exam?.name ?? '');
   const [board, setBoard] = useState(exam?.board ?? '');
@@ -102,7 +113,7 @@ function ExamForm({ exam, onDone }: { exam?: Exam; onDone: () => void }) {
       examId = createExam(input, disciplineIds).id;
     }
     setExamTopicSelection(examId, topicOrders, excludedTopicIds);
-    onDone();
+    onDone(examId);
   };
 
   return (

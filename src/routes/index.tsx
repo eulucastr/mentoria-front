@@ -8,6 +8,10 @@ import { SessionsPage } from '@/pages/sessions';
 import { ExamsPage } from '@/pages/exams';
 import { ExamDetailsPage } from '@/pages/exam-details';
 import { DisciplinesPage } from '@/pages/disciplines';
+import { PlanningPage } from '@/pages/planning';
+import { NewPlanPage } from '@/pages/new-plan';
+import { QuestionsPage } from '@/pages/questions';
+import { RankingPage } from '@/pages/ranking';
 
 /** Route metadata read by the header (see SiteHeader). */
 export interface RouteHandle {
@@ -49,6 +53,16 @@ export const router = createBrowserRouter([
         element: <Navigate to="/sessoes" replace />,
       },
       {
+        path: '/questoes',
+        element: <QuestionsPage />,
+        handle: { title: 'Questões' } satisfies RouteHandle,
+      },
+      {
+        path: '/ranking',
+        element: <RankingPage />,
+        handle: { title: 'Ranking' } satisfies RouteHandle,
+      },
+      {
         path: '/concursos',
         element: <ExamsPage />,
         handle: { title: 'Concursos' } satisfies RouteHandle,
@@ -62,6 +76,16 @@ export const router = createBrowserRouter([
         path: '/disciplinas',
         element: <DisciplinesPage />,
         handle: { title: 'Disciplinas' } satisfies RouteHandle,
+      },
+      {
+        path: '/planejamento',
+        element: <PlanningPage />,
+        handle: { title: 'Planejamento' } satisfies RouteHandle,
+      },
+      {
+        path: '/planejamento/novo',
+        element: <NewPlanPage />,
+        handle: { title: 'Novo plano' } satisfies RouteHandle,
       },
       {
         path: '/',

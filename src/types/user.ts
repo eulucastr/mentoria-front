@@ -20,4 +20,9 @@ export interface UserRow {
   break_minutes: number;
   cycles: number;
   current_exam_id: string | null;
+  active_plan_id: string | null;
+  /** Name shown to other users in the ranking; when empty, the ranking uses first name + last initial. */
+  display_name: string | null;
+  /** Hides the user's photo from other users in the ranking. Off by default. */
+  hide_ranking_avatar: boolean;
 }

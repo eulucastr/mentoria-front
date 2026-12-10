@@ -12,7 +12,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/atoms/sidebar"
-import { LayoutDashboardIcon, ChartBarIcon, Settings2Icon, CircleHelpIcon, SearchIcon, CalendarIcon, LibraryBigIcon, BookOpenIcon, } from "lucide-react"
+import { LayoutDashboardIcon, ChartBarIcon, Settings2Icon, CircleHelpIcon, SearchIcon, CalendarIcon, ListChecksIcon, TrophyIcon, LibraryBigIcon, BookOpenIcon, } from "lucide-react"
 import Logo from '@/assets/logo.svg?react'
 import { useAuth } from "@/contexts/auth-context"
 import type { User, UserProfile } from "@/types/user"
@@ -52,8 +52,24 @@ const data = {
       ),
     },
     {
-      title: "Cronograma",
-      url: "#",
+      title: "Questões",
+      url: "/questoes",
+      icon: (
+        <ListChecksIcon
+        />
+      ),
+    },
+    {
+      title: "Ranking",
+      url: "/ranking",
+      icon: (
+        <TrophyIcon
+        />
+      ),
+    },
+    {
+      title: "Planejamento",
+      url: "/planejamento",
       icon: (
         <CalendarIcon
         />
