@@ -3,6 +3,7 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/atoms/sidebar"
@@ -17,6 +18,8 @@ export function NavMain({
     title: string
     url: string
     icon?: React.ReactNode
+    /** A count shown at the end of the item, e.g. reviews due. */
+    badge?: number
   }[]
 }) {
   const { isRunning, toggleTimer } = useTimerContext()
@@ -54,6 +57,14 @@ export function NavMain({
                 {item.icon}
                 <span>{item.title}</span>
               </SidebarMenuButton>
+              {item.badge ? (
+                <SidebarMenuBadge
+                  className="bg-primary text-primary-foreground peer-hover/menu-button:text-primary-foreground"
+                  aria-label={`${item.badge} pendentes`}
+                >
+                  {item.badge > 99 ? "99+" : item.badge}
+                </SidebarMenuBadge>
+              ) : null}
             </SidebarMenuItem>
           ))}
         </SidebarMenu>

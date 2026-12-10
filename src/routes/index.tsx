@@ -16,6 +16,7 @@ import { PlanningPage } from '@/pages/planning';
 import { NewPlanPage } from '@/pages/new-plan';
 import { QuestionsPage } from '@/pages/questions';
 import { RankingPage } from '@/pages/ranking';
+import { ReviewsPage } from '@/pages/reviews';
 import { ProfilePage } from '@/pages/profile';
 import { StatisticsPage } from '@/pages/statistics';
 import { AchievementsPage } from '@/pages/achievements';
@@ -91,6 +92,11 @@ export const router = createBrowserRouter([
         path: '/perfil',
         element: <ProfilePage />,
         handle: { title: 'Meu perfil' } satisfies RouteHandle,
+      },
+      {
+        path: '/revisoes',
+        element: <ReviewsPage />,
+        handle: { title: 'Revisões' } satisfies RouteHandle,
       },
       {
         path: '/ranking',

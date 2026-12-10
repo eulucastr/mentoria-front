@@ -114,8 +114,17 @@ export function createExam(input: ExamInput, disciplineIds: string[] = []): Exam
 export function updateExam(id: string, input: ExamInput) {
   commit({ ...data, exams: data.exams.map((e) => (e.id === id ? { ...e, ...input } : e)) });
   enqueueWrite(() =>
-    supabase.from('exams').update({ ...input, exam_date: examDateToRow(input.exam_date) }).eq('id', id),
+    supabase
+      .from('exams')
+      .update({ ...input, exam_date: examDateToRow(input.exam_date) })
+      .eq('id', id),
   );
+}
+
+/** Links the exam to a catalog exam (or unlinks it with null), which decides the exam ranking it is in. */
+export function setExamCatalogLink(id: string, catalogExamId: string | null) {
+  commit({ ...data, exams: data.exams.map((e) => (e.id === id ? { ...e, catalog_exam_id: catalogExamId } : e)) });
+  enqueueWrite(() => supabase.from('exams').update({ catalog_exam_id: catalogExamId }).eq('id', id));
 }
 
 /** Deletes the exam and its links. Disciplines are shared, so they are kept. */
@@ -139,9 +148,7 @@ export function setCurrentExam(examId: string | null) {
 
 /** Replaces the set of disciplines linked to an exam. Unlinked disciplines lose their topic selection. */
 export function setExamDisciplines(examId: string, disciplineIds: string[]) {
-  const linkedTopics = new Set(
-    data.topics.filter((t) => disciplineIds.includes(t.discipline_id)).map((t) => t.id),
-  );
+  const linkedTopics = new Set(data.topics.filter((t) => disciplineIds.includes(t.discipline_id)).map((t) => t.id));
   const links = disciplineIds.map((disciplineId) => ({ exam_id: examId, discipline_id: disciplineId }));
   const unlinkedTopicIds = [
     ...new Set(
@@ -215,7 +222,13 @@ export function deleteDiscipline(id: string) {
 // ---------- Topics ----------
 
 export function createTopic(disciplineId: string, name: string): Topic {
-  const topic: Topic = { id: crypto.randomUUID(), discipline_id: disciplineId, name, studied: false, created_at: now() };
+  const topic: Topic = {
+    id: crypto.randomUUID(),
+    discipline_id: disciplineId,
+    name,
+    studied: false,
+    created_at: now(),
+  };
   commit({ ...data, topics: [...data.topics, topic] });
   enqueueWrite(() => supabase.from('topics').insert(topic));
   return topic;

@@ -117,6 +117,7 @@ export function planExamImport(
     name: catalogExam.name,
     board: getCatalogBoard(catalog, catalogExam.board_id)?.name ?? '',
     exam_date: catalogExam.exam_date,
+    catalog_exam_id: catalogExam.id,
     created_at: createdAt.toISOString(),
   };
   const copies = [...plan.copies.values()];

@@ -1,6 +1,7 @@
 import { importLocalData, hasLocalData } from '@/lib/local-import';
 import { EMPTY_PROFILE, replaceProfile } from '@/lib/profile';
 import { setRemoteUser } from '@/lib/remote';
+import { replaceReviews } from '@/lib/reviews';
 import { replaceSessionReports } from '@/lib/session-reports';
 import { replaceSessions, uploadPendingSession } from '@/lib/sessions';
 import { EMPTY_STUDY_PLANS, replaceStudyPlans } from '@/lib/study-plans';
@@ -11,6 +12,7 @@ import type { Discipline } from '@/types/discipline';
 import type { ExamDiscipline } from '@/types/exam-discipline';
 import type { ExamExcludedTopic } from '@/types/exam-excluded-topic';
 import type { ExamTopicPosition } from '@/types/exam-topic-position';
+import type { Review } from '@/types/review';
 import type { SessionReport } from '@/types/session-report';
 import type { StudyPlan, StudyPlanAvailability, StudyPlanDiscipline, StudyPlanSlot } from '@/types/study-plan';
 import type { TimerSession } from '@/types/timer-session';
@@ -50,9 +52,10 @@ async function fetchAll(userId: string) {
     planDisciplines,
     slots,
     availability,
+    reviews,
     user,
   ] = await Promise.all([
-    fetchRows<Parameters<typeof examFromRow>[0]>('exams', 'id, name, board, exam_date, created_at', [
+    fetchRows<Parameters<typeof examFromRow>[0]>('exams', 'id, name, board, exam_date, catalog_exam_id, created_at', [
       'created_at',
       'id',
     ]),
@@ -89,6 +92,7 @@ async function fetchAll(userId: string) {
       'weekday',
       'start_minute',
     ]),
+    fetchRows<Review>('reviews', 'id, topic_id, due_date, completed_at, created_at', ['created_at', 'id']),
     supabase
       .from('users')
       .select(
@@ -111,6 +115,11 @@ async function fetchAll(userId: string) {
     },
     sessions: sessions.map((s) => ({ ...s, started_at: iso(s.started_at), ended_at: iso(s.ended_at) })),
     reports: reports.map((r) => ({ ...r, ended_at: iso(r.ended_at) })),
+    reviews: reviews.map((r) => ({
+      ...r,
+      completed_at: r.completed_at && iso(r.completed_at),
+      created_at: iso(r.created_at),
+    })),
     settings: user.data ? parseTimerSettings(user.data) : DEFAULT_TIMER_SETTINGS,
     profile: {
       full_name: user.data?.full_name ?? null,
@@ -132,6 +141,7 @@ function show(loaded: Awaited<ReturnType<typeof fetchAll>>) {
   replaceStudyData(loaded.study);
   replaceSessions(loaded.sessions);
   replaceSessionReports(loaded.reports);
+  replaceReviews(loaded.reviews);
   replaceTimerSettings(loaded.settings);
   replaceStudyPlans(loaded.plans);
   replaceProfile(loaded.profile);
@@ -181,6 +191,7 @@ export function clearUserData() {
   replaceStudyData(EMPTY_STUDY_DATA);
   replaceSessions([]);
   replaceSessionReports([]);
+  replaceReviews([]);
   replaceTimerSettings(DEFAULT_TIMER_SETTINGS);
   replaceStudyPlans(EMPTY_STUDY_PLANS);
   replaceProfile(EMPTY_PROFILE);

@@ -68,6 +68,7 @@ function ExamForm({ exam, onDone }: { exam?: Exam; onDone: (savedExamId?: string
   const [name, setName] = useState(exam?.name ?? '');
   const [board, setBoard] = useState(exam?.board ?? '');
   const [examDate, setExamDate] = useState(exam?.exam_date ?? '');
+  const [catalogExamId, setCatalogExamId] = useState<string | null>(exam?.catalog_exam_id ?? null);
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(exam ? getExamDisciplines(data, exam.id).map((d) => d.id) : []),
   );
@@ -103,7 +104,7 @@ function ExamForm({ exam, onDone }: { exam?: Exam; onDone: (savedExamId?: string
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const input = { name: name.trim(), board: board.trim(), exam_date: examDate };
+    const input = { name: name.trim(), board: board.trim(), exam_date: examDate, catalog_exam_id: catalogExamId };
     if (!input.name) return;
 
     const disciplineIds = [...selected];
@@ -147,6 +148,7 @@ function ExamForm({ exam, onDone }: { exam?: Exam; onDone: (savedExamId?: string
           <Label htmlFor="exam-date">Data da prova</Label>
           <Input id="exam-date" type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} />
         </div>
+        <CatalogExamPicker value={catalogExamId} onChange={setCatalogExamId} />
 
         <div className="flex flex-col gap-2">
           <Label>Disciplinas e tópicos</Label>
@@ -289,6 +291,45 @@ function BoardPicker({ value, onChange }: { value: string; onChange: (board: str
           </SelectItem>
         </SelectContent>
       </Select>
+    </div>
+  );
+}
+
+/**
+ * The catalog exam this exam corresponds to. Linking puts the user in that exam's ranking while it is their
+ * current exam. Copies from "Usar um modelo" come linked.
+ */
+function CatalogExamPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+  const { data: catalog } = useCatalog();
+  const items = [
+    { label: 'Nenhum', value: null as string | null },
+    ...catalog.exams.map((e) => ({ label: e.name, value: e.id as string | null })),
+  ];
+  // A link to an exam the admin deleted shows as none.
+  const current = catalog.exams.some((e) => e.id === value) ? value : null;
+  if (catalog.exams.length === 0 && !value) return null;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Label>Concurso do catálogo</Label>
+      <Select items={items} value={current} onValueChange={(id) => onChange(id)}>
+        <SelectTrigger
+          className="w-full **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate"
+          aria-label="Concurso do catálogo"
+        >
+          <SelectValue placeholder="Nenhum" />
+        </SelectTrigger>
+        <SelectContent>
+          {items.map((item) => (
+            <SelectItem key={item.value ?? 'none'} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <span className="text-xs text-muted-foreground">
+        Ligue ao concurso do catálogo que você está estudando para entrar no ranking de quem estuda o mesmo concurso.
+      </span>
     </div>
   );
 }

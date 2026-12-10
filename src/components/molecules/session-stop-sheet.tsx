@@ -5,15 +5,11 @@ import { Checkbox } from '@/components/atoms/checkbox';
 import { FieldError } from '@/components/atoms/field';
 import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/atoms/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/atoms/sheet';
 import { useTimerContext } from '@/contexts/timer-context';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/atoms/select';
+import { REVIEW_INTERVALS } from '@/components/molecules/review-schedule-sheet';
+import { daysFromNow, scheduleReviews } from '@/lib/reviews';
 import { saveSessionReport } from '@/lib/session-reports';
 import {
   getDisciplineTopics,
@@ -76,6 +72,8 @@ function SessionReportForm({ onDone }: { onDone: () => void }) {
   const { disciplineId, topicId } = useTimerContext();
   const [completed, setCompleted] = useState<Set<string>>(() => new Set());
   const [questions, setQuestions] = useState('0');
+  // Reviews to schedule, by topic: in how many days. Topics not in it get none.
+  const [reviews, setReviews] = useState<Map<string, number>>(() => new Map());
 
   const examId = data.exams.some((e) => e.id === data.current_exam_id) ? (data.current_exam_id ?? null) : null;
 
@@ -92,8 +90,21 @@ function SessionReportForm({ onDone }: { onDone: () => void }) {
     .filter((group) => group.topics.length > 0);
 
   const questionCount = Number(questions);
-  const questionsValid =
-    questions.trim() !== '' && Number.isSafeInteger(questionCount) && questionCount >= 0;
+  const questionsValid = questions.trim() !== '' && Number.isSafeInteger(questionCount) && questionCount >= 0;
+
+  // Topics to offer a review of: the one selected in the timer, then those marked as completed.
+  const reviewTopics = [topicId, ...completed]
+    .filter((id, i, all): id is string => !!id && all.indexOf(id) === i)
+    .flatMap((id) => data.topics.filter((t) => t.id === id));
+
+  const setReview = (id: string, days: number | null) => {
+    setReviews((prev) => {
+      const next = new Map(prev);
+      if (days === null) next.delete(id);
+      else next.set(id, days);
+      return next;
+    });
+  };
 
   const toggle = (id: string, checked: boolean) => {
     setCompleted((prev) => {
@@ -117,6 +128,11 @@ function SessionReportForm({ onDone }: { onDone: () => void }) {
       completed_topic_ids: [...completed],
       questions_answered: questionCount,
     });
+    scheduleReviews(
+      reviewTopics
+        .filter((t) => reviews.has(t.id))
+        .map((t) => ({ topicId: t.id, dueDate: daysFromNow(reviews.get(t.id)!) })),
+    );
     onDone();
   };
 
@@ -174,6 +190,48 @@ function SessionReportForm({ onDone }: { onDone: () => void }) {
                 ))}
               </div>
             ))
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label>Agendar revisão</Label>
+          {reviewTopics.length === 0 ? (
+            <p className="text-muted-foreground">Marque os tópicos concluídos para agendar a revisão deles.</p>
+          ) : (
+            <div className="flex flex-col gap-2 rounded-lg border p-3">
+              {reviewTopics.map((topic) => {
+                const days = reviews.get(topic.id);
+                return (
+                  <div key={topic.id} className="flex flex-wrap items-center gap-2">
+                    <label className="flex min-w-0 flex-1 items-center gap-2">
+                      <Checkbox
+                        checked={days !== undefined}
+                        onCheckedChange={(checked) => setReview(topic.id, checked ? 7 : null)}
+                      />
+                      <span className="truncate">{topic.name}</span>
+                    </label>
+                    {days !== undefined && (
+                      <Select
+                        items={REVIEW_INTERVALS.map((i) => ({ label: i.label, value: i.days }))}
+                        value={days}
+                        onValueChange={(next) => next !== null && setReview(topic.id, next)}
+                      >
+                        <SelectTrigger size="sm" className="w-32" aria-label={`Quando revisar ${topic.name}`}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {REVIEW_INTERVALS.map((i) => (
+                            <SelectItem key={i.days} value={i.days}>
+                              {i.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>

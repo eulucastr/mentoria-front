@@ -12,9 +12,10 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/atoms/sidebar"
-import { LayoutDashboardIcon, ChartBarIcon, CalendarIcon, ListChecksIcon, TrophyIcon, MedalIcon, LibraryBigIcon, HistoryIcon, BookOpenIcon, } from "lucide-react"
+import { LayoutDashboardIcon, ChartBarIcon, CalendarIcon, ListChecksIcon, TrophyIcon, MedalIcon, LibraryBigIcon, HistoryIcon, BookOpenIcon, RotateCcwIcon, } from "lucide-react"
 import Logo from '@/assets/logo.svg?react'
 import { useUserProfile } from "@/hooks/use-user-profile"
+import { dueCount, useReviews } from "@/lib/reviews"
 
 const data = {
   navMain: [
@@ -47,6 +48,14 @@ const data = {
       url: "/planejamento",
       icon: (
         <CalendarIcon
+        />
+      ),
+    },
+    {
+      title: "Revisões",
+      url: "/revisoes",
+      icon: (
+        <RotateCcwIcon
         />
       ),
     },
@@ -97,6 +106,10 @@ const data = {
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const user = useUserProfile()
+  const reviewsDue = dueCount(useReviews())
+  const navMain = data.navMain.map((item) =>
+    item.url === "/revisoes" && reviewsDue > 0 ? { ...item, badge: reviewsDue } : item
+  )
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -114,7 +127,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
+        <NavMain items={navMain} />
         {/* <NavDocuments items={data.documents} /> */}
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
