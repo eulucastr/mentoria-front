@@ -15,6 +15,10 @@ interface AuthContextType {
   signInWithEmail: (email: string) => Promise<{ error: Error | null }>;
   signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
+  /** Starts an e-mail change; Supabase sends a confirmation link before it takes effect. */
+  updateEmail: (email: string) => Promise<{ error: Error | null }>;
+  /** Sets or changes the password, which also lets Google users sign in with e-mail and password. */
+  updatePassword: (password: string) => Promise<{ error: Error | null }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -99,6 +103,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
   };
 
+  const updateEmail = async (email: string) => {
+    const { error } = await supabase.auth.updateUser(
+      { email },
+      { emailRedirectTo: `${window.location.origin}/perfil` },
+    );
+    return { error };
+  };
+
+  const updatePassword = async (password: string) => {
+    const { error } = await supabase.auth.updateUser({ password });
+    return { error };
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -110,6 +127,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInWithEmail,
         signInWithPassword,
         signOut,
+        updateEmail,
+        updatePassword,
       }}
     >
       {children}

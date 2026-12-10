@@ -92,7 +92,7 @@ async function fetchAll(userId: string) {
     supabase
       .from('users')
       .select(
-        'timer_type, focus_minutes, break_minutes, cycles, current_exam_id, active_plan_id, full_name, display_name, hide_ranking_avatar',
+        'timer_type, focus_minutes, break_minutes, cycles, current_exam_id, active_plan_id, full_name, avatar_url, display_name, hide_ranking_avatar',
       )
       .eq('user_id', userId)
       .maybeSingle(),
@@ -114,6 +114,7 @@ async function fetchAll(userId: string) {
     settings: user.data ? parseTimerSettings(user.data) : DEFAULT_TIMER_SETTINGS,
     profile: {
       full_name: user.data?.full_name ?? null,
+      avatar_url: user.data?.avatar_url ?? null,
       display_name: user.data?.display_name ?? null,
       hide_ranking_avatar: user.data?.hide_ranking_avatar ?? false,
     },

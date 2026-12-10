@@ -18,6 +18,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/atoms/sidebar"
+import { useNavigate } from "react-router-dom"
 import { useAuth } from "@/contexts/auth-context"
 import type { UserProfile } from "@/types/user"
 import { EllipsisVerticalIcon, CircleUserRoundIcon, CreditCardIcon, BellIcon, LogOutIcon } from "lucide-react"
@@ -36,6 +37,7 @@ export function NavUser({
 }) {
   const { isMobile } = useSidebar()
   const { signOut } = useAuth()
+  const navigate = useNavigate()
   const initials = getInitials(user.name)
   return (
     <SidebarMenu>
@@ -82,10 +84,10 @@ export function NavUser({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/perfil")}>
                 <CircleUserRoundIcon
                 />
-                Account
+                Meu perfil
               </DropdownMenuItem>
               <DropdownMenuItem>
                 <CreditCardIcon

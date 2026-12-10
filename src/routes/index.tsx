@@ -12,6 +12,7 @@ import { PlanningPage } from '@/pages/planning';
 import { NewPlanPage } from '@/pages/new-plan';
 import { QuestionsPage } from '@/pages/questions';
 import { RankingPage } from '@/pages/ranking';
+import { ProfilePage } from '@/pages/profile';
 
 /** Route metadata read by the header (see SiteHeader). */
 export interface RouteHandle {
@@ -56,6 +57,11 @@ export const router = createBrowserRouter([
         path: '/questoes',
         element: <QuestionsPage />,
         handle: { title: 'Questões' } satisfies RouteHandle,
+      },
+      {
+        path: '/perfil',
+        element: <ProfilePage />,
+        handle: { title: 'Meu perfil' } satisfies RouteHandle,
       },
       {
         path: '/ranking',

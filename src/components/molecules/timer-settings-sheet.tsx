@@ -25,21 +25,27 @@ import {
 } from '@/lib/timer-settings';
 import type { TimerSettings, TimerType } from '@/types/timer-settings';
 
-/** Gear button that opens the timer settings panel. */
-export function TimerSettingsButton() {
+/** Gear button that opens the timer settings panel; with `label` it shows the text beside the gear. */
+export function TimerSettingsButton({ label }: { label?: string }) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        title="Configurar timer"
-        aria-label="Configurar timer"
-        onClick={() => setOpen(true)}
-      >
-        <Settings />
-      </Button>
+      {label ? (
+        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+          <Settings /> {label}
+        </Button>
+      ) : (
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          title="Configurar timer"
+          aria-label="Configurar timer"
+          onClick={() => setOpen(true)}
+        >
+          <Settings />
+        </Button>
+      )}
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="overflow-y-auto">
           {/* Remount on open so the form starts from the saved settings. */}
