@@ -14,6 +14,8 @@ import { QuestionsPage } from '@/pages/questions';
 import { RankingPage } from '@/pages/ranking';
 import { ProfilePage } from '@/pages/profile';
 import { StatisticsPage } from '@/pages/statistics';
+import { AchievementsPage } from '@/pages/achievements';
+import { NotificationsPage } from '@/pages/notifications';
 
 /** Route metadata read by the header (see SiteHeader). */
 export interface RouteHandle {
@@ -49,6 +51,16 @@ export const router = createBrowserRouter([
         path: '/sessoes',
         element: <SessionsPage />,
         handle: { title: 'Sessões' } satisfies RouteHandle,
+      },
+      {
+        path: '/notificacoes',
+        element: <NotificationsPage />,
+        handle: { title: 'Notificações' } satisfies RouteHandle,
+      },
+      {
+        path: '/conquistas',
+        element: <AchievementsPage />,
+        handle: { title: 'Conquistas' } satisfies RouteHandle,
       },
       {
         path: '/estatisticas',

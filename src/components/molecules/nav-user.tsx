@@ -20,8 +20,9 @@ import {
 } from "@/components/atoms/sidebar"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "@/contexts/auth-context"
+import { useNotifications } from "@/lib/notifications"
 import type { UserProfile } from "@/types/user"
-import { EllipsisVerticalIcon, CircleUserRoundIcon, CreditCardIcon, BellIcon, LogOutIcon } from "lucide-react"
+import { EllipsisVerticalIcon, CircleUserRoundIcon, BellIcon, LogOutIcon } from "lucide-react"
 
 /** First letters of the first and last names; a single name gives one letter. */
 function getInitials(name: string) {
@@ -38,6 +39,7 @@ export function NavUser({
   const { isMobile } = useSidebar()
   const { signOut } = useAuth()
   const navigate = useNavigate()
+  const { unread } = useNotifications()
   const initials = getInitials(user.name)
   return (
     <SidebarMenu>
@@ -58,7 +60,17 @@ export function NavUser({
                 {user.email}
               </span>
             </div>
-            <EllipsisVerticalIcon className="ml-auto size-4" />
+            <span className="relative ml-auto">
+              <EllipsisVerticalIcon className="size-4" />
+              {unread > 0 && (
+                <span
+                  className="absolute -top-2 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] leading-none font-semibold text-black tabular-nums ring-2 ring-sidebar"
+                  aria-label={`${unread} ${unread === 1 ? "notificação não lida" : "notificações não lidas"}`}
+                >
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </span>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="min-w-56"
@@ -89,15 +101,15 @@ export function NavUser({
                 />
                 Meu perfil
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <CreditCardIcon
-                />
-                Billing
-              </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/notificacoes")}>
                 <BellIcon
                 />
-                Notifications
+                Notificações
+                {unread > 0 && (
+                  <span className="ml-auto rounded-full bg-amber-400 px-1.5 text-xs font-medium text-black tabular-nums">
+                    {unread}
+                  </span>
+                )}
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

@@ -12,7 +12,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/atoms/sidebar"
-import { LayoutDashboardIcon, ChartBarIcon, CalendarIcon, ListChecksIcon, TrophyIcon, LibraryBigIcon, HistoryIcon, BookOpenIcon, } from "lucide-react"
+import { LayoutDashboardIcon, ChartBarIcon, CalendarIcon, ListChecksIcon, TrophyIcon, MedalIcon, LibraryBigIcon, HistoryIcon, BookOpenIcon, } from "lucide-react"
 import Logo from '@/assets/logo.svg?react'
 import { useUserProfile } from "@/hooks/use-user-profile"
 
@@ -65,14 +65,22 @@ const data = {
         <ChartBarIcon
         />
       ),
-    }
-  ],
-  navSecondary: [
+    },
     {
       title: "Sessões",
       url: "/sessoes",
       icon: (
         <HistoryIcon
+        />
+      ),
+    }
+  ],
+  navSecondary: [
+    {
+      title: "Conquistas",
+      url: "/conquistas",
+      icon: (
+        <MedalIcon
         />
       ),
     },

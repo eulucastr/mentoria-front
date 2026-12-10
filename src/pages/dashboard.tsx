@@ -107,18 +107,6 @@ export function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Constância</CardTitle>
-          <CardDescription className="flex flex-wrap items-center gap-x-1.5">
-            <Flame className="size-3.5" /> Sequência atual: {days(streaks.current)} · Recorde: {days(streaks.best)}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <StudyCalendar byDay={studyByDay} now={now} />
-        </CardContent>
-      </Card>
-
       {/* Current exam */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
@@ -160,6 +148,47 @@ export function DashboardPage() {
         )}
       </div>
 
+      {/* Study plan */}
+      {activePlan ? (
+        <ActivePlanCard plan={activePlan} plans={plans} study={data} compact />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardDescription className="flex items-center gap-1.5">
+              <Repeat className="size-3.5" /> Plano de estudos
+            </CardDescription>
+            <CardTitle className="text-base font-normal text-muted-foreground">
+              {hasPlans
+                ? 'Nenhum plano ativo. Escolha um plano para ver aqui a sua próxima sessão.'
+                : 'Monte um ciclo de estudos para saber sempre qual disciplina estudar em seguida.'}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Button variant="outline" render={<Link to={hasPlans ? '/planejamento' : '/planejamento/novo'} />}>
+              {hasPlans ? 'Escolher plano' : (
+                <>
+                  <Plus /> Criar plano
+                </>
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Study calendar */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Constância</CardTitle>
+          <CardDescription className="flex flex-wrap items-center gap-x-1.5">
+            <Flame className="size-3.5" /> Sequência atual: {days(streaks.current)} · Recorde: {days(streaks.best)}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <StudyCalendar byDay={studyByDay} now={now} />
+        </CardContent>
+      </Card>
+
+      {/* Timer and statistics */}
       <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <DashboardTimer />
 
@@ -235,33 +264,6 @@ export function DashboardPage() {
           </Card>
         </div>
       </div>
-
-      {/* Study plan */}
-      {activePlan ? (
-        <ActivePlanCard plan={activePlan} plans={plans} study={data} compact />
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <Repeat className="size-3.5" /> Plano de estudos
-            </CardDescription>
-            <CardTitle className="text-base font-normal text-muted-foreground">
-              {hasPlans
-                ? 'Nenhum plano ativo. Escolha um plano para ver aqui a sua próxima sessão.'
-                : 'Monte um ciclo de estudos para saber sempre qual disciplina estudar em seguida.'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Button variant="outline" render={<Link to={hasPlans ? '/planejamento' : '/planejamento/novo'} />}>
-              {hasPlans ? 'Escolher plano' : (
-                <>
-                  <Plus /> Criar plano
-                </>
-              )}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }
