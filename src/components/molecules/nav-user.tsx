@@ -18,11 +18,13 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/atoms/sidebar"
+import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "@/contexts/auth-context"
 import { useNotifications } from "@/lib/notifications"
+import { supabase } from "@/lib/supabase"
 import type { UserProfile } from "@/types/user"
-import { EllipsisVerticalIcon, CircleUserRoundIcon, BellIcon, LogOutIcon } from "lucide-react"
+import { EllipsisVerticalIcon, CircleUserRoundIcon, BellIcon, LogOutIcon, ShieldCheckIcon } from "lucide-react"
 
 /** First letters of the first and last names; a single name gives one letter. */
 function getInitials(name: string) {
@@ -31,13 +33,34 @@ function getInitials(name: string) {
   return letters.map((word) => word[0]).join("").toUpperCase()
 }
 
+/**
+ * Whether the signed-in user is an admin, asked to the database (public.is_admin()); false until it answers
+ * or if the check fails. It only decides whether to show the link: /admin checks again and the database
+ * enforces the role.
+ */
+function useIsAdmin(userId: string | null) {
+  const [result, setResult] = useState<{ userId: string; admin: boolean } | null>(null)
+  useEffect(() => {
+    if (!userId) return
+    let cancelled = false
+    supabase.rpc("is_admin").then(({ data, error }) => {
+      if (!cancelled) setResult({ userId, admin: !error && data === true })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
+  return result?.userId === userId && result.admin
+}
+
 export function NavUser({
   user,
 }: {
   user: UserProfile
 }) {
   const { isMobile } = useSidebar()
-  const { signOut } = useAuth()
+  const { signOut, user: authUser } = useAuth()
+  const isAdmin = useIsAdmin(authUser?.id ?? null)
   const navigate = useNavigate()
   const { unread } = useNotifications()
   const initials = getInitials(user.name)
@@ -101,6 +124,13 @@ export function NavUser({
                 />
                 Meu perfil
               </DropdownMenuItem>
+              {isAdmin && (
+                <DropdownMenuItem onClick={() => navigate("/admin")}>
+                  <ShieldCheckIcon
+                  />
+                  Painel admin
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => navigate("/notificacoes")}>
                 <BellIcon
                 />

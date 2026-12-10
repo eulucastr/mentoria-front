@@ -1,5 +1,9 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AppLayout } from '@/layouts/app-layout';
+import { AdminLayout } from '@/layouts/admin-layout';
+import { AdminExamsPage } from '@/pages/admin/admin-exams';
+import { AdminDisciplinesPage } from '@/pages/admin/admin-disciplines';
+import { AdminBoardsPage } from '@/pages/admin/admin-boards';
 import { TimerPage } from '@/pages/timer';
 import { DashboardPage } from '@/pages/dashboard';
 import { ProtectedRoute } from './protected';
@@ -28,6 +32,17 @@ export const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    // Admin area: its own login and access check (see AdminLayout); the database enforces the role.
+    path: '/admin',
+    element: <AdminLayout />,
+    children: [
+      { index: true, element: <Navigate to="/admin/concursos" replace /> },
+      { path: 'concursos', element: <AdminExamsPage /> },
+      { path: 'disciplinas', element: <AdminDisciplinesPage /> },
+      { path: 'bancas', element: <AdminBoardsPage /> },
+    ],
   },
   {
     path: '/',

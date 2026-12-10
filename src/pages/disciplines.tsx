@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { LibraryBig } from 'lucide-react';
+import { Button } from '@/components/atoms/button';
+import { CatalogTemplatesSheet } from '@/components/molecules/catalog-templates-sheet';
 import { DisciplineCard } from '@/components/molecules/discipline-card';
 import { DisciplineSheet } from '@/components/molecules/discipline-sheet';
 import { AddNameForm } from '@/components/molecules/add-name-form';
@@ -8,13 +11,19 @@ export function DisciplinesPage() {
   const data = useStudyData();
   const disciplines = sortByName(data.disciplines);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [usingTemplate, setUsingTemplate] = useState(false);
 
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-xl font-medium">Disciplinas</h2>
-        <div className="w-full sm:w-72">
-          <AddNameForm placeholder="Nova disciplina" onAdd={createDiscipline} />
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <Button variant="outline" onClick={() => setUsingTemplate(true)}>
+            <LibraryBig /> Usar um modelo
+          </Button>
+          <div className="w-full sm:w-72">
+            <AddNameForm placeholder="Nova disciplina" onAdd={createDiscipline} />
+          </div>
         </div>
       </div>
 
@@ -31,6 +40,12 @@ export function DisciplinesPage() {
       )}
 
       <DisciplineSheet disciplineId={openId} onClose={() => setOpenId(null)} />
+      <CatalogTemplatesSheet
+        kind="discipline"
+        open={usingTemplate}
+        onOpenChange={setUsingTemplate}
+        onCopied={setOpenId}
+      />
     </div>
   );
 }

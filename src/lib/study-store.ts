@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { enqueueWrite, saveUserFields } from '@/lib/remote';
 import { supabase } from '@/lib/supabase';
+import type { ExamImportPlan, ImportPlan } from '@/lib/catalog-import';
 import type { Discipline } from '@/types/discipline';
 import type { Exam, ExamInput } from '@/types/exam';
 import type { StudyData } from '@/types/study-data';
@@ -238,4 +239,31 @@ export function deleteTopic(id: string) {
     examTopicPositions: data.examTopicPositions.filter((p) => p.topic_id !== id),
   });
   enqueueWrite(() => supabase.from('topics').delete().eq('id', id));
+}
+
+// ---------- Copies from the catalog ----------
+
+/** Saves a copy worked out by catalog-import: new disciplines and topics, and for an exam its links. */
+export function applyCatalogImport(plan: ImportPlan | ExamImportPlan) {
+  const exam = 'exam' in plan ? plan : null;
+  commit({
+    ...data,
+    disciplines: [...data.disciplines, ...plan.disciplines],
+    topics: [...data.topics, ...plan.topics],
+    exams: exam ? [...data.exams, exam.exam] : data.exams,
+    examDisciplines: exam ? [...data.examDisciplines, ...exam.examDisciplines] : data.examDisciplines,
+    examTopicPositions: exam ? [...data.examTopicPositions, ...exam.examTopicPositions] : data.examTopicPositions,
+    examExcludedTopics: exam ? [...data.examExcludedTopics, ...exam.examExcludedTopics] : data.examExcludedTopics,
+  });
+
+  // In this order, so every row's references exist when it is written.
+  if (plan.disciplines.length) enqueueWrite(() => supabase.from('disciplines').insert(plan.disciplines));
+  if (plan.topics.length) enqueueWrite(() => supabase.from('topics').insert(plan.topics));
+  if (!exam) return;
+  enqueueWrite(() => supabase.from('exams').insert({ ...exam.exam, exam_date: examDateToRow(exam.exam.exam_date) }));
+  if (exam.examDisciplines.length) enqueueWrite(() => supabase.from('exam_disciplines').insert(exam.examDisciplines));
+  if (exam.examTopicPositions.length)
+    enqueueWrite(() => supabase.from('exam_topic_positions').insert(exam.examTopicPositions));
+  if (exam.examExcludedTopics.length)
+    enqueueWrite(() => supabase.from('exam_excluded_topics').insert(exam.examExcludedTopics));
 }

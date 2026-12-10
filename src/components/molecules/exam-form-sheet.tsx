@@ -1,17 +1,22 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
 import { Button } from '@/components/atoms/button';
 import { Checkbox } from '@/components/atoms/checkbox';
 import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/atoms/sheet';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/atoms/select';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/atoms/sheet';
 import { AddNameForm } from '@/components/molecules/add-name-form';
+import { BoardLogo } from '@/components/molecules/board-logo';
+import { loadCatalog, useCatalog } from '@/lib/catalog';
+import { sameName } from '@/lib/catalog-import';
 import { ExamTopicList } from '@/components/molecules/exam-topic-list';
 import {
   createDiscipline,
@@ -137,15 +142,7 @@ function ExamForm({ exam, onDone }: { exam?: Exam; onDone: (savedExamId?: string
             placeholder="Ex.: Analista Judiciário - TRF 1"
           />
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="exam-board">Banca</Label>
-          <Input
-            id="exam-board"
-            value={board}
-            onChange={(e) => setBoard(e.target.value)}
-            placeholder="Ex.: Cebraspe, FGV"
-          />
-        </div>
+        <BoardPicker value={board} onChange={setBoard} />
         <div className="flex flex-col gap-2">
           <Label htmlFor="exam-date">Data da prova</Label>
           <Input id="exam-date" type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} />
@@ -196,5 +193,102 @@ function ExamForm({ exam, onDone }: { exam?: Exam; onDone: (savedExamId?: string
         </Button>
       </SheetFooter>
     </form>
+  );
+}
+
+const NEW_BOARD = '__new__';
+
+/**
+ * Banca of the user's exam, saved as its name. The list has the catalog's bancas (with logos) and the ones
+ * the user already typed in other exams; "Nova banca" lets them type any other name.
+ */
+function BoardPicker({ value, onChange }: { value: string; onChange: (board: string) => void }) {
+  const data = useStudyData();
+  const { data: catalog } = useCatalog();
+  const [typing, setTyping] = useState(false);
+
+  useEffect(() => {
+    void loadCatalog();
+  }, []);
+
+  const options: { name: string; logoUrl: string }[] = [];
+  for (const board of catalog.boards) options.push({ name: board.name, logoUrl: board.logo_url });
+  for (const exam of data.exams) {
+    const name = exam.board.trim();
+    if (name && !options.some((o) => sameName(o.name, name))) options.push({ name, logoUrl: '' });
+  }
+  options.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+  // The saved name as listed (the catalog's spelling when it matches), or the typed one.
+  const listed = options.find((o) => sameName(o.name, value));
+  const items = [
+    { label: 'Sem banca', value: '' },
+    ...options.map((o) => ({ label: o.name, value: o.name })),
+    { label: 'Nova banca…', value: NEW_BOARD },
+  ];
+
+  if (typing || (value.trim() && !listed)) {
+    return (
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="exam-board">Banca</Label>
+        <Input
+          id="exam-board"
+          autoFocus={typing}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Nome da nova banca"
+        />
+        <button
+          type="button"
+          className="self-start text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          onClick={() => {
+            setTyping(false);
+            onChange('');
+          }}
+        >
+          Escolher da lista
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Label>Banca</Label>
+      <Select
+        items={items}
+        value={listed?.name ?? ''}
+        onValueChange={(next) => {
+          if (next === NEW_BOARD) {
+            onChange('');
+            setTyping(true);
+          } else {
+            onChange(next ?? '');
+          }
+        }}
+      >
+        <SelectTrigger className="w-full" aria-label="Banca">
+          <SelectValue placeholder="Sem banca" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="">Sem banca</SelectItem>
+          {options.length > 0 && <SelectSeparator />}
+          {options.map((o) => (
+            <SelectItem key={o.name} value={o.name}>
+              <span className="flex items-center gap-2">
+                <BoardLogo name={o.name} logoUrl={o.logoUrl} className="size-5 text-[8px]" />
+                {o.name}
+              </span>
+            </SelectItem>
+          ))}
+          <SelectSeparator />
+          <SelectItem value={NEW_BOARD}>
+            <span className="flex items-center gap-2">
+              <Plus className="size-4" /> Nova banca…
+            </span>
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

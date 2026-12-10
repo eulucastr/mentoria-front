@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, Pencil, Trash2 } from 'lucide-react';
-import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
+import { BoardBadge } from '@/components/molecules/board-logo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
 import { Checkbox } from '@/components/atoms/checkbox';
 import { ExamFormSheet } from '@/components/molecules/exam-form-sheet';
@@ -51,7 +51,7 @@ export function ExamDetailsPage() {
           </Link>
           <h2 className="text-xl font-medium">{exam.name}</h2>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            {exam.board && <Badge variant="secondary">{exam.board}</Badge>}
+            <BoardBadge name={exam.board} />
             {exam.exam_date && (
               <span className="flex items-center gap-1">
                 <CalendarDays className="size-3.5" /> {formatDateOnly(exam.exam_date)}

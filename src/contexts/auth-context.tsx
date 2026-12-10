@@ -11,7 +11,8 @@ interface AuthContextType {
   loading: boolean;
   /** Whether the signed-in user's data has been loaded from Supabase. */
   dataReady: boolean;
-  signInWithGoogle: () => Promise<void>;
+  /** Signs in with Google and comes back to `redirectPath` (default: the app's start page). */
+  signInWithGoogle: (redirectPath?: string) => Promise<void>;
   signInWithEmail: (email: string) => Promise<{ error: Error | null }>;
   signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -70,11 +71,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const dataReady = userId !== null && loadedUserId === userId;
 
   // Login com Google
-  const signInWithGoogle = async () => {
+  const signInWithGoogle = async (redirectPath = '') => {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.origin, // Redireciona de volta para localhost / seu domínio
+        redirectTo: window.location.origin + redirectPath, // Redireciona de volta para localhost / seu domínio
       },
     });
   };
