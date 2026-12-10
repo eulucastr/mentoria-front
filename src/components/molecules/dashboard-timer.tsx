@@ -13,8 +13,10 @@ import { formatTime } from '@/utils/formatTime';
 
 /** Smaller version of the timer page, with the same controls. */
 export function DashboardTimer() {
-  const { mode, label, totalSeconds, isRunning, toggleTimer } = useTimerContext();
-  const isFocus = mode === 'focus';
+  const { timerType, mode, label, focusHasStarted, totalSeconds, isRunning, toggleTimer } = useTimerContext();
+  // A paused chronometer or focus turn takes the look of a pomodoro break.
+  const isPaused = !isRunning && (timerType === 'stopwatch' ? totalSeconds > 0 : focusHasStarted);
+  const isFocus = mode === 'focus' && !isPaused;
   const buttonClass = cn(
     'size-11 rounded-full transition-all duration-300',
     isFocus ? 'bg-sky-200/15 text-foreground hover:bg-sky-200/20' : 'bg-sky-200/20 text-white hover:bg-sky-200/25',

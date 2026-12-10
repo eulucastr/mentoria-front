@@ -9,7 +9,10 @@ import { TimerSettingsButton } from '@/components/molecules/timer-settings-sheet
 import { TimerTypeSwitch } from '@/components/molecules/timer-type-switch';
 
 export function TimerPage() {
-  const { mode, label, totalSeconds, isRunning, toggleTimer } = useTimerContext();
+  const { timerType, mode, label, focusHasStarted, totalSeconds, isRunning, toggleTimer } = useTimerContext();
+  // A paused chronometer or focus turn takes the look of a pomodoro break.
+  const isPaused = !isRunning && (timerType === 'stopwatch' ? totalSeconds > 0 : focusHasStarted);
+  const isFocus = mode === 'focus' && !isPaused;
 
   return (
     <div className="w-full h-full flex items-center justify-center">
@@ -18,7 +21,7 @@ export function TimerPage() {
       >
         <div
           className={`absolute inset-0 transition-opacity duration-300 ${
-            mode === 'focus' ? 'opacity-0' : 'opacity-100'
+            isFocus ? 'opacity-0' : 'opacity-100'
           } bg-radial from-sky-700/20 to-primary/10 dark:from-sky-500/20 dark:to-primary/10`}
         />
         <div className="absolute top-4 left-1/2 z-10 -translate-x-1/2">
@@ -42,12 +45,12 @@ export function TimerPage() {
           <div className="flex items-center gap-4">
             <Button
               onClick={toggleTimer}
-              variant={`${mode === 'focus' ? 'default' : 'default'}`}
+              variant={`${isFocus ? 'default' : 'default'}`}
               className={`
                 w-15 h-15 rounded-full transition-all duration-300 ease-in-ou
-                ${mode === 'focus' ? 'bg-sky-200/15' : 'bg-sky-200/20'} 
-                ${mode === 'focus' ? 'text-foreground' : 'text-white'}
-                ${mode === 'focus' ? 'hover:bg-sky-200/20' : 'hover:bg-sky-200/25'}
+                ${isFocus ? 'bg-sky-200/15' : 'bg-sky-200/20'} 
+                ${isFocus ? 'text-foreground' : 'text-white'}
+                ${isFocus ? 'hover:bg-sky-200/20' : 'hover:bg-sky-200/25'}
               `}
               title={isRunning ? 'Pausar Temporizador' : 'Iniciar Temporizador'}
             >
@@ -57,9 +60,9 @@ export function TimerPage() {
             <SessionStopButton
               className={`
                 w-15 h-15 rounded-full transition-all duration-300 ease-in-out 
-                ${mode === 'focus' ? 'bg-sky-200/15' : 'bg-sky-200/20'} 
-                ${mode === 'focus' ? 'text-foreground' : 'text-white'}
-                ${mode === 'focus' ? 'hover:bg-sky-200/20' : 'hover:bg-sky-200/25'}
+                ${isFocus ? 'bg-sky-200/15' : 'bg-sky-200/20'} 
+                ${isFocus ? 'text-foreground' : 'text-white'}
+                ${isFocus ? 'hover:bg-sky-200/20' : 'hover:bg-sky-200/25'}
               `}
               iconClassName="size-6"
             />

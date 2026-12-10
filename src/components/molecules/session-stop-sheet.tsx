@@ -18,6 +18,7 @@ import { saveSessionReport } from '@/lib/session-reports';
 import {
   getDisciplineTopics,
   getExamDisciplines,
+  getExamTopics,
   setTopicStudied,
   sortByName,
   useStudyData,
@@ -72,7 +73,7 @@ export function SessionStopButton({ className, iconClassName }: { className?: st
 
 function SessionReportForm({ onDone }: { onDone: () => void }) {
   const data = useStudyData();
-  const { disciplineId } = useTimerContext();
+  const { disciplineId, topicId } = useTimerContext();
   const [completed, setCompleted] = useState<Set<string>>(() => new Set());
   const [questions, setQuestions] = useState('0');
 
@@ -84,7 +85,9 @@ function SessionReportForm({ onDone }: { onDone: () => void }) {
   const groups = [...selected, ...available.filter((d) => d.id !== disciplineId)]
     .map((discipline) => ({
       discipline,
-      topics: getDisciplineTopics(data, discipline.id).filter((t) => !t.studied),
+      topics: (examId ? getExamTopics(data, examId, discipline.id) : getDisciplineTopics(data, discipline.id)).filter(
+        (t) => !t.studied,
+      ),
     }))
     .filter((group) => group.topics.length > 0);
 
@@ -151,12 +154,22 @@ function SessionReportForm({ onDone }: { onDone: () => void }) {
               <div key={discipline.id} className="flex flex-col gap-2 rounded-lg border p-3">
                 <span className="text-xs font-medium text-muted-foreground uppercase">{discipline.name}</span>
                 {topics.map((topic) => (
-                  <label key={topic.id} className="flex items-center gap-2">
+                  <label
+                    key={topic.id}
+                    aria-current={topic.id === topicId ? 'true' : undefined}
+                    className={cn(
+                      '-mx-1 flex items-center gap-2 rounded-md px-1 py-0.5',
+                      topic.id === topicId && 'bg-primary/15 font-medium ring-1 ring-primary/50',
+                    )}
+                  >
                     <Checkbox
                       checked={completed.has(topic.id)}
                       onCheckedChange={(checked) => toggle(topic.id, checked)}
                     />
                     {topic.name}
+                    {topic.id === topicId && (
+                      <span className="ml-auto text-xs font-normal text-muted-foreground">Selecionado no timer</span>
+                    )}
                   </label>
                 ))}
               </div>

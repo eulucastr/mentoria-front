@@ -1,12 +1,14 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, Clock, Plus } from 'lucide-react';
+import { CalendarDays, Clock, Plus, ListChecks } from 'lucide-react';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
 import { DashboardTimer } from '@/components/molecules/dashboard-timer';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/atoms/select';
+import { useSessionReports } from '@/lib/session-reports';
 import { useSessions } from '@/lib/sessions';
-import { examProgress, studySeconds } from '@/lib/study-stats';
+import { examProgress, studySeconds, questionsAnswered } from '@/lib/study-stats';
 import { setCurrentExam, sortByName, useStudyData } from '@/lib/study-store';
 import { formatDateOnly } from '@/utils/formatDate';
 import { formatHoursMinutes } from '@/utils/formatDuration';
@@ -35,14 +37,24 @@ function ProgressBar({ percent, className = 'h-2' }: { percent: number; classNam
   );
 }
 
-function StatCard({ label, seconds, hint }: { label: string; seconds: number; hint: string }) {
+function StatCard({
+  label,
+  value,
+  hint,
+  icon = <Clock className="size-3.5" />,
+}: {
+  label: string;
+  value: string | number;
+  hint: string;
+  icon?: ReactNode;
+}) {
   return (
     <Card>
       <CardHeader>
         <CardDescription className="flex items-center gap-1.5">
-          <Clock className="size-3.5" /> {label}
+          {icon} {label}
         </CardDescription>
-        <CardTitle className="text-3xl font-semibold tabular-nums">{formatHoursMinutes(seconds)}</CardTitle>
+        <CardTitle className="text-3xl font-semibold tabular-nums">{value}</CardTitle>
       </CardHeader>
       <CardContent className="text-muted-foreground">{hint}</CardContent>
     </Card>
@@ -52,6 +64,7 @@ function StatCard({ label, seconds, hint }: { label: string; seconds: number; hi
 export function DashboardPage() {
   const data = useStudyData();
   const sessions = useSessions();
+  const reports = useSessionReports();
 
   const exams = sortByName(data.exams);
   const currentExam = data.exams.find((e) => e.id === data.currentExamId);
@@ -127,17 +140,23 @@ export function DashboardPage() {
 
         <div className="flex min-w-0 flex-col gap-4">
           {/* Study time */}
-          <div className="grid gap-4 sm:grid-cols-3">
-            <StatCard label="Tempo total" seconds={studySeconds(sessions, scope)} hint={scopeHint} />
+          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+            <StatCard label="Tempo total" value={formatHoursMinutes(studySeconds(sessions, scope))} hint={scopeHint} />
             <StatCard
               label="Últimos 7 dias"
-              seconds={studySeconds(sessions, { ...scope, lastDays: 7 })}
+              value={formatHoursMinutes(studySeconds(sessions, { ...scope, lastDays: 7 }))}
               hint={scopeHint}
             />
             <StatCard
               label="Últimos 30 dias"
-              seconds={studySeconds(sessions, { ...scope, lastDays: 30 })}
+              value={formatHoursMinutes(studySeconds(sessions, { ...scope, lastDays: 30 }))}
               hint={scopeHint}
+            />
+            <StatCard
+              label="Questões respondidas"
+              value={questionsAnswered(reports, scope)}
+              hint={scopeHint}
+              icon={<ListChecks className="size-3.5" />}
             />
           </div>
 

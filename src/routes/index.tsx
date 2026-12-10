@@ -1,10 +1,10 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AppLayout } from '@/layouts/app-layout';
 import { TimerPage } from '@/pages/timer';
 import { DashboardPage } from '@/pages/dashboard';
 import { ProtectedRoute } from './protected';
 import { LoginPage } from '@/pages/login';
-import { StatisticsPage } from '@/pages/statistics';
+import { SessionsPage } from '@/pages/sessions';
 import { ExamsPage } from '@/pages/exams';
 import { ExamDetailsPage } from '@/pages/exam-details';
 import { DisciplinesPage } from '@/pages/disciplines';
@@ -40,9 +40,13 @@ export const router = createBrowserRouter([
         handle: { title: 'Estudar', showsTimer: true } satisfies RouteHandle,
       },
       {
+        path: '/sessoes',
+        element: <SessionsPage />,
+        handle: { title: 'Sessões' } satisfies RouteHandle,
+      },
+      {
         path: '/estatisticas',
-        element: <StatisticsPage />,
-        handle: { title: 'Estatísticas' } satisfies RouteHandle,
+        element: <Navigate to="/sessoes" replace />,
       },
       {
         path: '/concursos',

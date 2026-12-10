@@ -6,6 +6,8 @@ import { useSyncExternalStore } from 'react';
  * Kept normalized, like database tables, so it maps directly onto Supabase later:
  * - exams, disciplines, topics: one entity per row
  * - examDisciplines: many-to-many link between exams and disciplines
+ * - examExcludedTopics: topics of a linked discipline that an exam leaves out (all others are included)
+ * - examTopicPositions: the order of a discipline's topics within an exam
  * - topics belong to exactly one discipline (topic.disciplineId)
  */
 
@@ -38,11 +40,24 @@ export interface ExamDiscipline {
   disciplineId: string;
 }
 
+export interface ExamExcludedTopic {
+  examId: string;
+  topicId: string;
+}
+
+export interface ExamTopicPosition {
+  examId: string;
+  topicId: string;
+  position: number;
+}
+
 export interface StudyData {
   exams: Exam[];
   disciplines: Discipline[];
   topics: Topic[];
   examDisciplines: ExamDiscipline[];
+  examExcludedTopics: ExamExcludedTopic[];
+  examTopicPositions: ExamTopicPosition[];
   /** Exam the user is currently preparing for; used by the dashboard and the timer. */
   currentExamId?: string | null;
 }
@@ -50,7 +65,7 @@ export interface StudyData {
 export type ExamInput = Pick<Exam, 'name' | 'board' | 'examDate'>;
 
 const STORAGE_KEY = 'mentoria:study-data';
-const EMPTY: StudyData = { exams: [], disciplines: [], topics: [], examDisciplines: [] };
+const EMPTY: StudyData = { exams: [], disciplines: [], topics: [], examDisciplines: [], examExcludedTopics: [], examTopicPositions: [] };
 
 function load(): StudyData {
   try {
@@ -100,6 +115,27 @@ export function getDisciplineTopics(source: StudyData, disciplineId: string): To
   return source.topics.filter((t) => t.disciplineId === disciplineId);
 }
 
+/** All of the discipline's topics in the exam's order. Topics without a saved position come last. */
+export function getExamTopicOrder(source: StudyData, examId: string, disciplineId: string): Topic[] {
+  const positions = new Map(
+    source.examTopicPositions.filter((p) => p.examId === examId).map((p) => [p.topicId, p.position]),
+  );
+  const positionOf = (topic: Topic) => positions.get(topic.id) ?? Infinity;
+  return getDisciplineTopics(source, disciplineId)
+    .map((topic, index) => ({ topic, index }))
+    .sort((a, b) => {
+      const [pa, pb] = [positionOf(a.topic), positionOf(b.topic)];
+      return pa === pb ? a.index - b.index : pa - pb;
+    })
+    .map(({ topic }) => topic);
+}
+
+/** The discipline's topics that the exam includes, in the exam's order. */
+export function getExamTopics(source: StudyData, examId: string, disciplineId: string): Topic[] {
+  const excluded = new Set(source.examExcludedTopics.filter((e) => e.examId === examId).map((e) => e.topicId));
+  return getExamTopicOrder(source, examId, disciplineId).filter((t) => !excluded.has(t.id));
+}
+
 // ---------- Exams ----------
 
 export function createExam(input: ExamInput, disciplineIds: string[] = []): Exam {
@@ -123,6 +159,8 @@ export function deleteExam(id: string) {
     currentExamId: data.currentExamId === id ? null : data.currentExamId,
     exams: data.exams.filter((e) => e.id !== id),
     examDisciplines: data.examDisciplines.filter((l) => l.examId !== id),
+    examExcludedTopics: data.examExcludedTopics.filter((e) => e.examId !== id),
+    examTopicPositions: data.examTopicPositions.filter((p) => p.examId !== id),
   });
 }
 
@@ -130,13 +168,33 @@ export function setCurrentExam(examId: string | null) {
   commit({ ...data, currentExamId: examId });
 }
 
-/** Replaces the set of disciplines linked to an exam. */
+/** Replaces the set of disciplines linked to an exam. Unlinked disciplines lose their topic selection. */
 export function setExamDisciplines(examId: string, disciplineIds: string[]) {
+  const linkedTopics = new Set(
+    data.topics.filter((t) => disciplineIds.includes(t.disciplineId)).map((t) => t.id),
+  );
   commit({
     ...data,
     examDisciplines: [
       ...data.examDisciplines.filter((l) => l.examId !== examId),
       ...disciplineIds.map((disciplineId) => ({ examId, disciplineId })),
+    ],
+    examExcludedTopics: data.examExcludedTopics.filter((e) => e.examId !== examId || linkedTopics.has(e.topicId)),
+    examTopicPositions: data.examTopicPositions.filter((p) => p.examId !== examId || linkedTopics.has(p.topicId)),
+  });
+}
+
+/** Replaces which topics the exam leaves out and the order of its topics (positions restart in each list). */
+export function setExamTopicSelection(examId: string, topicOrders: string[][], excludedTopicIds: string[]) {
+  commit({
+    ...data,
+    examExcludedTopics: [
+      ...data.examExcludedTopics.filter((e) => e.examId !== examId),
+      ...excludedTopicIds.map((topicId) => ({ examId, topicId })),
+    ],
+    examTopicPositions: [
+      ...data.examTopicPositions.filter((p) => p.examId !== examId),
+      ...topicOrders.flatMap((ids) => ids.map((topicId, position) => ({ examId, topicId, position }))),
     ],
   });
 }
@@ -155,11 +213,14 @@ export function updateDiscipline(id: string, name: string) {
 
 /** Deletes the discipline, its topics and its links to exams. */
 export function deleteDiscipline(id: string) {
+  const topicIds = getDisciplineTopics(data, id).map((t) => t.id);
   commit({
     ...data,
     disciplines: data.disciplines.filter((d) => d.id !== id),
     topics: data.topics.filter((t) => t.disciplineId !== id),
     examDisciplines: data.examDisciplines.filter((l) => l.disciplineId !== id),
+    examExcludedTopics: data.examExcludedTopics.filter((e) => !topicIds.includes(e.topicId)),
+    examTopicPositions: data.examTopicPositions.filter((p) => !topicIds.includes(p.topicId)),
   });
 }
 
@@ -180,5 +241,10 @@ export function setTopicStudied(id: string, studied: boolean) {
 }
 
 export function deleteTopic(id: string) {
-  commit({ ...data, topics: data.topics.filter((t) => t.id !== id) });
+  commit({
+    ...data,
+    topics: data.topics.filter((t) => t.id !== id),
+    examExcludedTopics: data.examExcludedTopics.filter((e) => e.topicId !== id),
+    examTopicPositions: data.examTopicPositions.filter((p) => p.topicId !== id),
+  });
 }

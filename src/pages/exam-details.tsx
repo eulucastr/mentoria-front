@@ -3,9 +3,17 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, Pencil, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
+import { Checkbox } from '@/components/atoms/checkbox';
 import { ExamFormSheet } from '@/components/molecules/exam-form-sheet';
-import { deleteExam, getDisciplineTopics, getExamDisciplines, useStudyData } from '@/lib/study-store';
+import {
+  deleteExam,
+  getDisciplineTopics,
+  getExamDisciplines,
+  getExamTopics,
+  setTopicStudied,
+  useStudyData,
+} from '@/lib/study-store';
 import { formatDateOnly } from '@/utils/formatDate';
 
 export function ExamDetailsPage() {
@@ -62,7 +70,12 @@ export function ExamDetailsPage() {
       </div>
 
       <div className="flex flex-col gap-4">
-        <h3 className="font-medium">Disciplinas</h3>
+        <div className="flex flex-col gap-1">
+          <h3 className="font-medium">Disciplinas</h3>
+          {disciplines.length > 0 && (
+            <p className="text-sm text-muted-foreground">Marque os tópicos que você já estudou. Isso vale para todos os concursos.</p>
+          )}
+        </div>
         {disciplines.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Nenhuma disciplina vinculada. Use "Editar" para escolher as disciplinas deste concurso.
@@ -70,19 +83,38 @@ export function ExamDetailsPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {disciplines.map((discipline) => {
-              const topics = getDisciplineTopics(data, discipline.id);
+              const hasTopics = getDisciplineTopics(data, discipline.id).length > 0;
+              const topics = getExamTopics(data, exam.id, discipline.id);
+              const studied = topics.filter((topic) => topic.studied).length;
               return (
                 <Card key={discipline.id} size="sm">
                   <CardHeader>
                     <CardTitle>{discipline.name}</CardTitle>
+                    {topics.length > 0 && (
+                      <CardDescription>
+                        {studied} de {topics.length} {topics.length === 1 ? 'estudado' : 'estudados'}
+                      </CardDescription>
+                    )}
                   </CardHeader>
                   <CardContent>
                     {topics.length === 0 ? (
-                      <p className="text-muted-foreground">Nenhum tópico.</p>
+                      <p className="text-muted-foreground">
+                        {hasTopics ? 'Nenhum tópico selecionado.' : 'Nenhum tópico.'}
+                      </p>
                     ) : (
-                      <ul className="list-disc pl-4">
+                      <ul className="flex flex-col gap-2">
                         {topics.map((topic) => (
-                          <li key={topic.id}>{topic.name}</li>
+                          <li key={topic.id}>
+                            <label className="flex items-center gap-2">
+                              <Checkbox
+                                checked={!!topic.studied}
+                                onCheckedChange={(checked) => setTopicStudied(topic.id, checked)}
+                              />
+                              <span className={topic.studied ? 'text-muted-foreground line-through' : undefined}>
+                                {topic.name}
+                              </span>
+                            </label>
+                          </li>
                         ))}
                       </ul>
                     )}
@@ -93,7 +125,7 @@ export function ExamDetailsPage() {
           </div>
         )}
         <p className="text-sm text-muted-foreground">
-          Os tópicos são gerenciados na página{' '}
+          Use "Editar" para escolher e ordenar os tópicos deste concurso. Eles são criados na página{' '}
           <Link to="/disciplinas" className="underline underline-offset-4">
             Disciplinas
           </Link>

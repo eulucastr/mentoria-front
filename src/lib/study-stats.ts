@@ -1,5 +1,6 @@
+import type { SessionReport } from '@/lib/session-reports';
 import type { TimerSession } from '@/lib/sessions';
-import { getDisciplineTopics, getExamDisciplines, type Discipline, type StudyData } from '@/lib/study-store';
+import { getExamDisciplines, getExamTopics, type Discipline, type StudyData } from '@/lib/study-store';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -28,6 +29,14 @@ export function studySeconds(
   }, 0);
 }
 
+/** Questions registered when ending sessions. examId: only that exam's reports (undefined = any exam). */
+export function questionsAnswered(reports: SessionReport[], { examId }: { examId?: string | null } = {}): number {
+  return reports.reduce(
+    (total, report) => (examId !== undefined && report.examId !== examId ? total : total + report.questionsAnswered),
+    0,
+  );
+}
+
 export interface DisciplineProgress {
   discipline: Discipline;
   studied: number;
@@ -42,10 +51,10 @@ export interface ExamProgress {
   disciplines: DisciplineProgress[];
 }
 
-/** Topics marked as studied across all of the exam's disciplines. */
+/** Topics marked as studied among those the exam includes, across all of its disciplines. */
 export function examProgress(data: StudyData, examId: string): ExamProgress {
   const disciplines = getExamDisciplines(data, examId).map((discipline) => {
-    const topics = getDisciplineTopics(data, discipline.id);
+    const topics = getExamTopics(data, examId, discipline.id);
     return { discipline, total: topics.length, studied: topics.filter((t) => t.studied).length };
   });
 

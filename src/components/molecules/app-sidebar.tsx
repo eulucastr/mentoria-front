@@ -47,8 +47,8 @@ const data = {
       ),
     },
     {
-      title: "Estatísticas",
-      url: "/estatisticas",
+      title: "Sessões",
+      url: "/sessoes",
       icon: (
         <ChartBarIcon
         />
